@@ -2,7 +2,7 @@
 <html lang='en'>
 <head>
 <meta charset='utf-8' />
-<title>EricksonLopez.Mediator.Benchmarks.MediatorBenchmarks-20261122-085836</title>
+<title>EricksonLopez.Mediator.Benchmarks.MediatorBenchmarks-20261129-093552</title>
 
 <style type="text/css">
 	table { border-collapse: collapse; display: block; width: 100%; overflow: auto; }
@@ -14,55 +14,55 @@
 <body>
 <pre><code>
 BenchmarkDotNet v0.15.8, Linux Ubuntu 26.04.1 LTS (Resolute Raccoon)
-AMD EPYC 9V74 3.69GHz, 1 CPU, 4 logical and 2 physical cores
+AMD EPYC 7763 2.69GHz, 1 CPU, 4 logical and 2 physical cores
 .NET SDK 11.0.100
-  [Host]    : .NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v4
-  .NET 10.0 : .NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v4
-  .NET 8.0  : .NET 8.0.34 (8.0.34, 8.0.3426.52217), X64 RyuJIT x86-64-v4
-  .NET 9.0  : .NET 9.0.23 (9.0.23, 9.0.2326.52216), X64 RyuJIT x86-64-v4
-  ShortRun  : .NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v4
+  [Host]    : .NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v3
+  .NET 10.0 : .NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v3
+  .NET 8.0  : .NET 8.0.34 (8.0.34, 8.0.3426.52217), X64 RyuJIT x86-64-v3
+  .NET 9.0  : .NET 9.0.23 (9.0.23, 9.0.2326.52216), X64 RyuJIT x86-64-v3
+  ShortRun  : .NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v3
 </code></pre>
 <pre><code></code></pre>
 
 <table>
-<thead><tr><th>Method                    </th><th>Job</th><th>Runtime</th><th>IterationCount</th><th>LaunchCount</th><th>WarmupCount</th><th>Mean </th><th>Error</th><th>StdDev</th><th>Median</th><th>Ratio</th><th>RatioSD</th><th>Gen0</th><th>Allocated</th><th>Alloc Ratio</th>
+<thead><tr><th>Method                    </th><th>Job</th><th>Runtime</th><th>IterationCount</th><th>LaunchCount</th><th>WarmupCount</th><th>Mean </th><th>Error</th><th>StdDev</th><th>Ratio</th><th>RatioSD</th><th>Gen0</th><th>Allocated</th><th>Alloc Ratio</th>
 </tr>
-</thead><tbody><tr><td>DirectCall</td><td>.NET 10.0</td><td>.NET 10.0</td><td>Default</td><td>Default</td><td>Default</td><td>0.2865 ns</td><td>0.0259 ns</td><td>0.0230 ns</td><td>0.2811 ns</td><td>0.98</td><td>0.19</td><td>-</td><td>-</td><td>NA</td>
-</tr><tr><td>SendCommand_NoBehaviors</td><td>.NET 10.0</td><td>.NET 10.0</td><td>Default</td><td>Default</td><td>Default</td><td>17.4508 ns</td><td>0.0642 ns</td><td>0.0536 ns</td><td>17.4361 ns</td><td>59.47</td><td>10.35</td><td>-</td><td>-</td><td>NA</td>
-</tr><tr><td>SendQuery_NoBehaviors</td><td>.NET 10.0</td><td>.NET 10.0</td><td>Default</td><td>Default</td><td>Default</td><td>12.5703 ns</td><td>0.0133 ns</td><td>0.0124 ns</td><td>12.5694 ns</td><td>42.84</td><td>7.45</td><td>-</td><td>-</td><td>NA</td>
-</tr><tr><td>SendCommand_OneBehavior</td><td>.NET 10.0</td><td>.NET 10.0</td><td>Default</td><td>Default</td><td>Default</td><td>36.4902 ns</td><td>0.0805 ns</td><td>0.0672 ns</td><td>36.4813 ns</td><td>124.36</td><td>21.64</td><td>-</td><td>-</td><td>NA</td>
-</tr><tr><td>SendCommand_FiveBehaviors</td><td>.NET 10.0</td><td>.NET 10.0</td><td>Default</td><td>Default</td><td>Default</td><td>129.5184 ns</td><td>0.9744 ns</td><td>0.9115 ns</td><td>129.0284 ns</td><td>441.42</td><td>76.87</td><td>-</td><td>-</td><td>NA</td>
-</tr><tr><td>PublishNotification_OneHandler</td><td>.NET 10.0</td><td>.NET 10.0</td><td>Default</td><td>Default</td><td>Default</td><td>32.2708 ns</td><td>0.1706 ns</td><td>0.1512 ns</td><td>32.2093 ns</td><td>109.98</td><td>19.15</td><td>0.0014</td><td>24 B</td><td>NA</td>
-</tr><tr><td>PublishNotification_FiveHandlers</td><td>.NET 10.0</td><td>.NET 10.0</td><td>Default</td><td>Default</td><td>Default</td><td>76.9126 ns</td><td>0.2443 ns</td><td>0.2166 ns</td><td>76.8862 ns</td><td>262.13</td><td>45.62</td><td>0.0072</td><td>120 B</td><td>NA</td>
-</tr><tr><td>PublishNotification_Parallel</td><td>.NET 10.0</td><td>.NET 10.0</td><td>Default</td><td>Default</td><td>Default</td><td>83.2413 ns</td><td>0.2001 ns</td><td>0.1671 ns</td><td>83.1900 ns</td><td>283.70</td><td>49.37</td><td>0.0114</td><td>192 B</td><td>NA</td>
-</tr><tr><td>NestedSend</td><td>.NET 10.0</td><td>.NET 10.0</td><td>Default</td><td>Default</td><td>Default</td><td>61.4480 ns</td><td>0.1200 ns</td><td>0.1002 ns</td><td>61.4385 ns</td><td>209.42</td><td>36.45</td><td>0.0014</td><td>24 B</td><td>NA</td>
-</tr><tr><td>DirectCall</td><td>.NET 8.0</td><td>.NET 8.0</td><td>Default</td><td>Default</td><td>Default</td><td>0.3100 ns</td><td>0.0379 ns</td><td>0.0965 ns</td><td>0.2741 ns</td><td>1.06</td><td>0.38</td><td>-</td><td>-</td><td>NA</td>
-</tr><tr><td>SendCommand_NoBehaviors</td><td>.NET 8.0</td><td>.NET 8.0</td><td>Default</td><td>Default</td><td>Default</td><td>22.9185 ns</td><td>0.1749 ns</td><td>0.1636 ns</td><td>22.8697 ns</td><td>78.11</td><td>13.60</td><td>-</td><td>-</td><td>NA</td>
-</tr><tr><td>SendQuery_NoBehaviors</td><td>.NET 8.0</td><td>.NET 8.0</td><td>Default</td><td>Default</td><td>Default</td><td>19.8922 ns</td><td>0.0837 ns</td><td>0.0742 ns</td><td>19.8622 ns</td><td>67.80</td><td>11.80</td><td>-</td><td>-</td><td>NA</td>
-</tr><tr><td>SendCommand_OneBehavior</td><td>.NET 8.0</td><td>.NET 8.0</td><td>Default</td><td>Default</td><td>Default</td><td>43.5389 ns</td><td>0.4032 ns</td><td>0.3771 ns</td><td>43.3044 ns</td><td>148.39</td><td>25.85</td><td>-</td><td>-</td><td>NA</td>
-</tr><tr><td>SendCommand_FiveBehaviors</td><td>.NET 8.0</td><td>.NET 8.0</td><td>Default</td><td>Default</td><td>Default</td><td>193.8748 ns</td><td>1.3977 ns</td><td>1.3074 ns</td><td>194.1370 ns</td><td>660.75</td><td>115.06</td><td>-</td><td>-</td><td>NA</td>
-</tr><tr><td>PublishNotification_OneHandler</td><td>.NET 8.0</td><td>.NET 8.0</td><td>Default</td><td>Default</td><td>Default</td><td>51.2777 ns</td><td>0.3990 ns</td><td>0.3732 ns</td><td>51.1064 ns</td><td>174.76</td><td>30.44</td><td>0.0014</td><td>24 B</td><td>NA</td>
-</tr><tr><td>PublishNotification_FiveHandlers</td><td>.NET 8.0</td><td>.NET 8.0</td><td>Default</td><td>Default</td><td>Default</td><td>106.9390 ns</td><td>0.8176 ns</td><td>0.7248 ns</td><td>106.6884 ns</td><td>364.46</td><td>63.47</td><td>0.0072</td><td>120 B</td><td>NA</td>
-</tr><tr><td>PublishNotification_Parallel</td><td>.NET 8.0</td><td>.NET 8.0</td><td>Default</td><td>Default</td><td>Default</td><td>138.7392 ns</td><td>1.2978 ns</td><td>1.2140 ns</td><td>138.5292 ns</td><td>472.84</td><td>82.38</td><td>0.0119</td><td>200 B</td><td>NA</td>
-</tr><tr><td>NestedSend</td><td>.NET 8.0</td><td>.NET 8.0</td><td>Default</td><td>Default</td><td>Default</td><td>73.2038 ns</td><td>0.2072 ns</td><td>0.1836 ns</td><td>73.1840 ns</td><td>249.49</td><td>43.42</td><td>0.0014</td><td>24 B</td><td>NA</td>
-</tr><tr><td>DirectCall</td><td>.NET 9.0</td><td>.NET 9.0</td><td>Default</td><td>Default</td><td>Default</td><td>0.1989 ns</td><td>0.0148 ns</td><td>0.0115 ns</td><td>0.1928 ns</td><td>0.68</td><td>0.12</td><td>-</td><td>-</td><td>NA</td>
-</tr><tr><td>SendCommand_NoBehaviors</td><td>.NET 9.0</td><td>.NET 9.0</td><td>Default</td><td>Default</td><td>Default</td><td>21.7944 ns</td><td>0.0544 ns</td><td>0.0509 ns</td><td>21.7779 ns</td><td>74.28</td><td>12.93</td><td>-</td><td>-</td><td>NA</td>
-</tr><tr><td>SendQuery_NoBehaviors</td><td>.NET 9.0</td><td>.NET 9.0</td><td>Default</td><td>Default</td><td>Default</td><td>14.3212 ns</td><td>0.0199 ns</td><td>0.0155 ns</td><td>14.3236 ns</td><td>48.81</td><td>8.49</td><td>-</td><td>-</td><td>NA</td>
-</tr><tr><td>SendCommand_OneBehavior</td><td>.NET 9.0</td><td>.NET 9.0</td><td>Default</td><td>Default</td><td>Default</td><td>42.9246 ns</td><td>0.1493 ns</td><td>0.1323 ns</td><td>42.8627 ns</td><td>146.29</td><td>25.46</td><td>-</td><td>-</td><td>NA</td>
-</tr><tr><td>SendCommand_FiveBehaviors</td><td>.NET 9.0</td><td>.NET 9.0</td><td>Default</td><td>Default</td><td>Default</td><td>178.1475 ns</td><td>0.2104 ns</td><td>0.1757 ns</td><td>178.1390 ns</td><td>607.15</td><td>105.66</td><td>-</td><td>-</td><td>NA</td>
-</tr><tr><td>PublishNotification_OneHandler</td><td>.NET 9.0</td><td>.NET 9.0</td><td>Default</td><td>Default</td><td>Default</td><td>44.1518 ns</td><td>0.0309 ns</td><td>0.0241 ns</td><td>44.1590 ns</td><td>150.48</td><td>26.19</td><td>0.0014</td><td>24 B</td><td>NA</td>
-</tr><tr><td>PublishNotification_FiveHandlers</td><td>.NET 9.0</td><td>.NET 9.0</td><td>Default</td><td>Default</td><td>Default</td><td>97.8812 ns</td><td>0.3877 ns</td><td>0.3627 ns</td><td>97.7429 ns</td><td>333.59</td><td>58.06</td><td>0.0072</td><td>120 B</td><td>NA</td>
-</tr><tr><td>PublishNotification_Parallel</td><td>.NET 9.0</td><td>.NET 9.0</td><td>Default</td><td>Default</td><td>Default</td><td>105.4608 ns</td><td>0.2766 ns</td><td>0.2452 ns</td><td>105.4753 ns</td><td>359.42</td><td>62.55</td><td>0.0114</td><td>192 B</td><td>NA</td>
-</tr><tr><td>NestedSend</td><td>.NET 9.0</td><td>.NET 9.0</td><td>Default</td><td>Default</td><td>Default</td><td>62.8342 ns</td><td>0.2086 ns</td><td>0.1849 ns</td><td>62.8029 ns</td><td>214.15</td><td>37.27</td><td>0.0014</td><td>24 B</td><td>NA</td>
-</tr><tr><td>DirectCall</td><td>ShortRun</td><td>.NET 10.0</td><td>3</td><td>1</td><td>3</td><td>0.2965 ns</td><td>0.1291 ns</td><td>0.0071 ns</td><td>0.2943 ns</td><td>1.01</td><td>0.18</td><td>-</td><td>-</td><td>NA</td>
-</tr><tr><td>SendCommand_NoBehaviors</td><td>ShortRun</td><td>.NET 10.0</td><td>3</td><td>1</td><td>3</td><td>17.7290 ns</td><td>2.0699 ns</td><td>0.1135 ns</td><td>17.7784 ns</td><td>60.42</td><td>10.54</td><td>-</td><td>-</td><td>NA</td>
-</tr><tr><td>SendQuery_NoBehaviors</td><td>ShortRun</td><td>.NET 10.0</td><td>3</td><td>1</td><td>3</td><td>12.5101 ns</td><td>2.2502 ns</td><td>0.1233 ns</td><td>12.4448 ns</td><td>42.64</td><td>7.44</td><td>-</td><td>-</td><td>NA</td>
-</tr><tr><td>SendCommand_OneBehavior</td><td>ShortRun</td><td>.NET 10.0</td><td>3</td><td>1</td><td>3</td><td>37.3312 ns</td><td>3.6998 ns</td><td>0.2028 ns</td><td>37.3903 ns</td><td>127.23</td><td>22.19</td><td>-</td><td>-</td><td>NA</td>
-</tr><tr><td>SendCommand_FiveBehaviors</td><td>ShortRun</td><td>.NET 10.0</td><td>3</td><td>1</td><td>3</td><td>136.2696 ns</td><td>9.4473 ns</td><td>0.5178 ns</td><td>136.4436 ns</td><td>464.42</td><td>80.97</td><td>-</td><td>-</td><td>NA</td>
-</tr><tr><td>PublishNotification_OneHandler</td><td>ShortRun</td><td>.NET 10.0</td><td>3</td><td>1</td><td>3</td><td>32.1385 ns</td><td>2.0011 ns</td><td>0.1097 ns</td><td>32.1191 ns</td><td>109.53</td><td>19.10</td><td>0.0014</td><td>24 B</td><td>NA</td>
-</tr><tr><td>PublishNotification_FiveHandlers</td><td>ShortRun</td><td>.NET 10.0</td><td>3</td><td>1</td><td>3</td><td>76.4175 ns</td><td>5.1088 ns</td><td>0.2800 ns</td><td>76.4923 ns</td><td>260.44</td><td>45.41</td><td>0.0072</td><td>120 B</td><td>NA</td>
-</tr><tr><td>PublishNotification_Parallel</td><td>ShortRun</td><td>.NET 10.0</td><td>3</td><td>1</td><td>3</td><td>84.8407 ns</td><td>1.1057 ns</td><td>0.0606 ns</td><td>84.8068 ns</td><td>289.15</td><td>50.40</td><td>0.0114</td><td>192 B</td><td>NA</td>
-</tr><tr><td>NestedSend</td><td>ShortRun</td><td>.NET 10.0</td><td>3</td><td>1</td><td>3</td><td>63.7700 ns</td><td>2.2564 ns</td><td>0.1237 ns</td><td>63.8022 ns</td><td>217.34</td><td>37.89</td><td>0.0014</td><td>24 B</td><td>NA</td>
+</thead><tbody><tr><td>DirectCall</td><td>.NET 10.0</td><td>.NET 10.0</td><td>Default</td><td>Default</td><td>Default</td><td>0.6212 ns</td><td>0.0272 ns</td><td>0.0242 ns</td><td>34.01</td><td>11.45</td><td>-</td><td>-</td><td>NA</td>
+</tr><tr><td>SendCommand_NoBehaviors</td><td>.NET 10.0</td><td>.NET 10.0</td><td>Default</td><td>Default</td><td>Default</td><td>21.3813 ns</td><td>0.0468 ns</td><td>0.0365 ns</td><td>1,170.68</td><td>391.69</td><td>-</td><td>-</td><td>NA</td>
+</tr><tr><td>SendQuery_NoBehaviors</td><td>.NET 10.0</td><td>.NET 10.0</td><td>Default</td><td>Default</td><td>Default</td><td>15.4768 ns</td><td>0.0978 ns</td><td>0.0867 ns</td><td>847.40</td><td>283.44</td><td>-</td><td>-</td><td>NA</td>
+</tr><tr><td>SendCommand_OneBehavior</td><td>.NET 10.0</td><td>.NET 10.0</td><td>Default</td><td>Default</td><td>Default</td><td>53.4774 ns</td><td>0.2648 ns</td><td>0.2348 ns</td><td>2,928.03</td><td>979.32</td><td>-</td><td>-</td><td>NA</td>
+</tr><tr><td>SendCommand_FiveBehaviors</td><td>.NET 10.0</td><td>.NET 10.0</td><td>Default</td><td>Default</td><td>Default</td><td>180.5134 ns</td><td>0.7273 ns</td><td>0.6448 ns</td><td>9,883.59</td><td>3,305.60</td><td>-</td><td>-</td><td>NA</td>
+</tr><tr><td>PublishNotification_OneHandler</td><td>.NET 10.0</td><td>.NET 10.0</td><td>Default</td><td>Default</td><td>Default</td><td>38.4049 ns</td><td>0.2624 ns</td><td>0.2326 ns</td><td>2,102.77</td><td>703.36</td><td>0.0014</td><td>24 B</td><td>NA</td>
+</tr><tr><td>PublishNotification_FiveHandlers</td><td>.NET 10.0</td><td>.NET 10.0</td><td>Default</td><td>Default</td><td>Default</td><td>203.2105 ns</td><td>1.3042 ns</td><td>1.2199 ns</td><td>11,126.32</td><td>3,721.00</td><td>0.0072</td><td>120 B</td><td>NA</td>
+</tr><tr><td>PublishNotification_Parallel</td><td>.NET 10.0</td><td>.NET 10.0</td><td>Default</td><td>Default</td><td>Default</td><td>189.4478 ns</td><td>1.3580 ns</td><td>1.2703 ns</td><td>10,372.77</td><td>3,469.13</td><td>0.0114</td><td>192 B</td><td>NA</td>
+</tr><tr><td>NestedSend</td><td>.NET 10.0</td><td>.NET 10.0</td><td>Default</td><td>Default</td><td>Default</td><td>73.9208 ns</td><td>0.6344 ns</td><td>0.5624 ns</td><td>4,047.36</td><td>1,353.94</td><td>0.0014</td><td>24 B</td><td>NA</td>
+</tr><tr><td>DirectCall</td><td>.NET 8.0</td><td>.NET 8.0</td><td>Default</td><td>Default</td><td>Default</td><td>0.0209 ns</td><td>0.0098 ns</td><td>0.0087 ns</td><td>1.14</td><td>0.62</td><td>-</td><td>-</td><td>NA</td>
+</tr><tr><td>SendCommand_NoBehaviors</td><td>.NET 8.0</td><td>.NET 8.0</td><td>Default</td><td>Default</td><td>Default</td><td>25.8962 ns</td><td>0.1500 ns</td><td>0.1330 ns</td><td>1,417.88</td><td>474.25</td><td>-</td><td>-</td><td>NA</td>
+</tr><tr><td>SendQuery_NoBehaviors</td><td>.NET 8.0</td><td>.NET 8.0</td><td>Default</td><td>Default</td><td>Default</td><td>24.9340 ns</td><td>0.1601 ns</td><td>0.1337 ns</td><td>1,365.20</td><td>456.72</td><td>-</td><td>-</td><td>NA</td>
+</tr><tr><td>SendCommand_OneBehavior</td><td>.NET 8.0</td><td>.NET 8.0</td><td>Default</td><td>Default</td><td>Default</td><td>55.8351 ns</td><td>0.1960 ns</td><td>0.1637 ns</td><td>3,057.12</td><td>1,022.65</td><td>-</td><td>-</td><td>NA</td>
+</tr><tr><td>SendCommand_FiveBehaviors</td><td>.NET 8.0</td><td>.NET 8.0</td><td>Default</td><td>Default</td><td>Default</td><td>256.3924 ns</td><td>1.6477 ns</td><td>1.4606 ns</td><td>14,038.17</td><td>4,695.54</td><td>-</td><td>-</td><td>NA</td>
+</tr><tr><td>PublishNotification_OneHandler</td><td>.NET 8.0</td><td>.NET 8.0</td><td>Default</td><td>Default</td><td>Default</td><td>62.2858 ns</td><td>0.4294 ns</td><td>0.3585 ns</td><td>3,410.32</td><td>1,140.92</td><td>0.0014</td><td>24 B</td><td>NA</td>
+</tr><tr><td>PublishNotification_FiveHandlers</td><td>.NET 8.0</td><td>.NET 8.0</td><td>Default</td><td>Default</td><td>Default</td><td>225.8770 ns</td><td>1.1450 ns</td><td>1.0710 ns</td><td>12,367.37</td><td>4,135.79</td><td>0.0072</td><td>120 B</td><td>NA</td>
+</tr><tr><td>PublishNotification_Parallel</td><td>.NET 8.0</td><td>.NET 8.0</td><td>Default</td><td>Default</td><td>Default</td><td>153.5470 ns</td><td>1.5347 ns</td><td>1.4355 ns</td><td>8,407.11</td><td>2,812.28</td><td>0.0119</td><td>200 B</td><td>NA</td>
+</tr><tr><td>NestedSend</td><td>.NET 8.0</td><td>.NET 8.0</td><td>Default</td><td>Default</td><td>Default</td><td>90.0996 ns</td><td>0.7012 ns</td><td>0.6216 ns</td><td>4,933.20</td><td>1,650.19</td><td>0.0014</td><td>24 B</td><td>NA</td>
+</tr><tr><td>DirectCall</td><td>.NET 9.0</td><td>.NET 9.0</td><td>Default</td><td>Default</td><td>Default</td><td>0.6226 ns</td><td>0.0048 ns</td><td>0.0037 ns</td><td>34.09</td><td>11.41</td><td>-</td><td>-</td><td>NA</td>
+</tr><tr><td>SendCommand_NoBehaviors</td><td>.NET 9.0</td><td>.NET 9.0</td><td>Default</td><td>Default</td><td>Default</td><td>23.4564 ns</td><td>0.2796 ns</td><td>0.2479 ns</td><td>1,284.30</td><td>429.74</td><td>-</td><td>-</td><td>NA</td>
+</tr><tr><td>SendQuery_NoBehaviors</td><td>.NET 9.0</td><td>.NET 9.0</td><td>Default</td><td>Default</td><td>Default</td><td>18.2350 ns</td><td>0.1424 ns</td><td>0.1262 ns</td><td>998.41</td><td>333.98</td><td>-</td><td>-</td><td>NA</td>
+</tr><tr><td>SendCommand_OneBehavior</td><td>.NET 9.0</td><td>.NET 9.0</td><td>Default</td><td>Default</td><td>Default</td><td>45.7831 ns</td><td>0.6063 ns</td><td>0.5671 ns</td><td>2,506.75</td><td>838.80</td><td>-</td><td>-</td><td>NA</td>
+</tr><tr><td>SendCommand_FiveBehaviors</td><td>.NET 9.0</td><td>.NET 9.0</td><td>Default</td><td>Default</td><td>Default</td><td>234.8808 ns</td><td>1.9144 ns</td><td>1.6971 ns</td><td>12,860.35</td><td>4,301.97</td><td>-</td><td>-</td><td>NA</td>
+</tr><tr><td>PublishNotification_OneHandler</td><td>.NET 9.0</td><td>.NET 9.0</td><td>Default</td><td>Default</td><td>Default</td><td>54.4020 ns</td><td>0.3693 ns</td><td>0.3274 ns</td><td>2,978.66</td><td>996.33</td><td>0.0014</td><td>24 B</td><td>NA</td>
+</tr><tr><td>PublishNotification_FiveHandlers</td><td>.NET 9.0</td><td>.NET 9.0</td><td>Default</td><td>Default</td><td>Default</td><td>216.3900 ns</td><td>0.3788 ns</td><td>0.3358 ns</td><td>11,847.93</td><td>3,962.39</td><td>0.0072</td><td>120 B</td><td>NA</td>
+</tr><tr><td>PublishNotification_Parallel</td><td>.NET 9.0</td><td>.NET 9.0</td><td>Default</td><td>Default</td><td>Default</td><td>200.0956 ns</td><td>0.6610 ns</td><td>0.5860 ns</td><td>10,955.77</td><td>3,664.12</td><td>0.0114</td><td>192 B</td><td>NA</td>
+</tr><tr><td>NestedSend</td><td>.NET 9.0</td><td>.NET 9.0</td><td>Default</td><td>Default</td><td>Default</td><td>78.3279 ns</td><td>0.4652 ns</td><td>0.4124 ns</td><td>4,288.66</td><td>1,434.46</td><td>0.0014</td><td>24 B</td><td>NA</td>
+</tr><tr><td>DirectCall</td><td>ShortRun</td><td>.NET 10.0</td><td>3</td><td>1</td><td>3</td><td>0.3318 ns</td><td>0.5441 ns</td><td>0.0298 ns</td><td>18.17</td><td>6.30</td><td>-</td><td>-</td><td>NA</td>
+</tr><tr><td>SendCommand_NoBehaviors</td><td>ShortRun</td><td>.NET 10.0</td><td>3</td><td>1</td><td>3</td><td>20.4181 ns</td><td>1.1874 ns</td><td>0.0651 ns</td><td>1,117.94</td><td>377.46</td><td>-</td><td>-</td><td>NA</td>
+</tr><tr><td>SendQuery_NoBehaviors</td><td>ShortRun</td><td>.NET 10.0</td><td>3</td><td>1</td><td>3</td><td>15.5751 ns</td><td>1.6053 ns</td><td>0.0880 ns</td><td>852.78</td><td>287.95</td><td>-</td><td>-</td><td>NA</td>
+</tr><tr><td>SendCommand_OneBehavior</td><td>ShortRun</td><td>.NET 10.0</td><td>3</td><td>1</td><td>3</td><td>50.4193 ns</td><td>0.7133 ns</td><td>0.0391 ns</td><td>2,760.59</td><td>932.04</td><td>-</td><td>-</td><td>NA</td>
+</tr><tr><td>SendCommand_FiveBehaviors</td><td>ShortRun</td><td>.NET 10.0</td><td>3</td><td>1</td><td>3</td><td>174.7843 ns</td><td>12.2827 ns</td><td>0.6733 ns</td><td>9,569.90</td><td>3,231.18</td><td>-</td><td>-</td><td>NA</td>
+</tr><tr><td>PublishNotification_OneHandler</td><td>ShortRun</td><td>.NET 10.0</td><td>3</td><td>1</td><td>3</td><td>38.7598 ns</td><td>4.0710 ns</td><td>0.2231 ns</td><td>2,122.20</td><td>716.58</td><td>0.0014</td><td>24 B</td><td>NA</td>
+</tr><tr><td>PublishNotification_FiveHandlers</td><td>ShortRun</td><td>.NET 10.0</td><td>3</td><td>1</td><td>3</td><td>201.7219 ns</td><td>13.3524 ns</td><td>0.7319 ns</td><td>11,044.81</td><td>3,729.14</td><td>0.0072</td><td>120 B</td><td>NA</td>
+</tr><tr><td>PublishNotification_Parallel</td><td>ShortRun</td><td>.NET 10.0</td><td>3</td><td>1</td><td>3</td><td>186.9652 ns</td><td>20.1090 ns</td><td>1.1022 ns</td><td>10,236.84</td><td>3,456.59</td><td>0.0114</td><td>192 B</td><td>NA</td>
+</tr><tr><td>NestedSend</td><td>ShortRun</td><td>.NET 10.0</td><td>3</td><td>1</td><td>3</td><td>69.8687 ns</td><td>9.4201 ns</td><td>0.5163 ns</td><td>3,825.50</td><td>1,291.81</td><td>0.0014</td><td>24 B</td><td>NA</td>
 </tr></tbody></table>
 </body>
 </html>
