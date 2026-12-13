@@ -1,51 +1,51 @@
 ```
 
 BenchmarkDotNet v0.15.8, Linux Ubuntu 26.04.1 LTS (Resolute Raccoon)
-AMD EPYC 7763 2.70GHz, 1 CPU, 4 logical and 2 physical cores
+Intel Xeon 6973P-C 3.93GHz, 1 CPU, 4 logical and 2 physical cores
 .NET SDK 11.0.100
-  [Host]    : .NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v3
-  .NET 10.0 : .NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v3
-  .NET 8.0  : .NET 8.0.34 (8.0.34, 8.0.3426.52217), X64 RyuJIT x86-64-v3
-  .NET 9.0  : .NET 9.0.23 (9.0.23, 9.0.2326.52216), X64 RyuJIT x86-64-v3
-  ShortRun  : .NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v3
+  [Host]    : .NET 10.0.16 (10.0.16, 10.0.1626.57010), X64 RyuJIT x86-64-v4
+  .NET 10.0 : .NET 10.0.16 (10.0.16, 10.0.1626.57010), X64 RyuJIT x86-64-v4
+  .NET 8.0  : .NET 8.0.34 (8.0.34, 8.0.3426.52217), X64 RyuJIT x86-64-v4
+  .NET 9.0  : .NET 9.0.23 (9.0.23, 9.0.2326.52216), X64 RyuJIT x86-64-v4
+  ShortRun  : .NET 10.0.16 (10.0.16, 10.0.1626.57010), X64 RyuJIT x86-64-v4
 
 
 ```
-| Method                           | Job       | Runtime   | IterationCount | LaunchCount | WarmupCount | Mean        | Error      | StdDev    | Ratio  | RatioSD | Gen0   | Allocated | Alloc Ratio |
-|--------------------------------- |---------- |---------- |--------------- |------------ |------------ |------------:|-----------:|----------:|-------:|--------:|-------:|----------:|------------:|
-| DirectCall                       | .NET 10.0 | .NET 10.0 | Default        | Default     | Default     |   0.6006 ns |  0.0198 ns | 0.0155 ns |   1.81 |    0.06 |      - |         - |          NA |
-| SendCommand_NoBehaviors          | .NET 10.0 | .NET 10.0 | Default        | Default     | Default     |  22.6660 ns |  0.1267 ns | 0.1058 ns |  68.39 |    1.25 |      - |         - |          NA |
-| SendQuery_NoBehaviors            | .NET 10.0 | .NET 10.0 | Default        | Default     | Default     |  17.6915 ns |  0.0619 ns | 0.0549 ns |  53.38 |    0.96 |      - |         - |          NA |
-| SendCommand_OneBehavior          | .NET 10.0 | .NET 10.0 | Default        | Default     | Default     |  50.5391 ns |  0.2832 ns | 0.2510 ns | 152.49 |    2.79 |      - |         - |          NA |
-| SendCommand_FiveBehaviors        | .NET 10.0 | .NET 10.0 | Default        | Default     | Default     | 175.4289 ns |  1.1466 ns | 1.0725 ns | 529.30 |    9.87 |      - |         - |          NA |
-| PublishNotification_OneHandler   | .NET 10.0 | .NET 10.0 | Default        | Default     | Default     |  40.9414 ns |  0.2299 ns | 0.2038 ns | 123.53 |    2.26 | 0.0014 |      24 B |          NA |
-| PublishNotification_FiveHandlers | .NET 10.0 | .NET 10.0 | Default        | Default     | Default     | 199.4539 ns |  0.8668 ns | 0.7684 ns | 601.79 |   10.88 | 0.0072 |     120 B |          NA |
-| PublishNotification_Parallel     | .NET 10.0 | .NET 10.0 | Default        | Default     | Default     | 184.2252 ns |  0.7838 ns | 0.7332 ns | 555.84 |   10.06 | 0.0114 |     192 B |          NA |
-| NestedSend                       | .NET 10.0 | .NET 10.0 | Default        | Default     | Default     |  71.8395 ns |  0.8744 ns | 0.8179 ns | 216.75 |    4.52 | 0.0014 |      24 B |          NA |
-| DirectCall                       | .NET 8.0  | .NET 8.0  | Default        | Default     | Default     |   0.3315 ns |  0.0078 ns | 0.0061 ns |   1.00 |    0.03 |      - |         - |          NA |
-| SendCommand_NoBehaviors          | .NET 8.0  | .NET 8.0  | Default        | Default     | Default     |  25.6514 ns |  0.0557 ns | 0.0521 ns |  77.39 |    1.38 |      - |         - |          NA |
-| SendQuery_NoBehaviors            | .NET 8.0  | .NET 8.0  | Default        | Default     | Default     |  24.7530 ns |  0.0481 ns | 0.0402 ns |  74.68 |    1.33 |      - |         - |          NA |
-| SendCommand_OneBehavior          | .NET 8.0  | .NET 8.0  | Default        | Default     | Default     |  64.6656 ns |  0.7303 ns | 0.6831 ns | 195.11 |    3.99 |      - |         - |          NA |
-| SendCommand_FiveBehaviors        | .NET 8.0  | .NET 8.0  | Default        | Default     | Default     | 253.9553 ns |  2.4833 ns | 2.3228 ns | 766.23 |   15.15 |      - |         - |          NA |
-| PublishNotification_OneHandler   | .NET 8.0  | .NET 8.0  | Default        | Default     | Default     |  58.4485 ns |  0.1149 ns | 0.0897 ns | 176.35 |    3.13 | 0.0014 |      24 B |          NA |
-| PublishNotification_FiveHandlers | .NET 8.0  | .NET 8.0  | Default        | Default     | Default     | 223.3284 ns |  0.5634 ns | 0.5270 ns | 673.82 |   12.01 | 0.0072 |     120 B |          NA |
-| PublishNotification_Parallel     | .NET 8.0  | .NET 8.0  | Default        | Default     | Default     | 148.4153 ns |  0.4916 ns | 0.3838 ns | 447.80 |    8.00 | 0.0119 |     200 B |          NA |
-| NestedSend                       | .NET 8.0  | .NET 8.0  | Default        | Default     | Default     |  92.0972 ns |  0.3537 ns | 0.3135 ns | 277.87 |    5.00 | 0.0014 |      24 B |          NA |
-| DirectCall                       | .NET 9.0  | .NET 9.0  | Default        | Default     | Default     |   0.6338 ns |  0.0225 ns | 0.0188 ns |   1.91 |    0.06 |      - |         - |          NA |
-| SendCommand_NoBehaviors          | .NET 9.0  | .NET 9.0  | Default        | Default     | Default     |  23.4033 ns |  0.2885 ns | 0.2698 ns |  70.61 |    1.48 |      - |         - |          NA |
-| SendQuery_NoBehaviors            | .NET 9.0  | .NET 9.0  | Default        | Default     | Default     |  18.0990 ns |  0.1470 ns | 0.1303 ns |  54.61 |    1.04 |      - |         - |          NA |
-| SendCommand_OneBehavior          | .NET 9.0  | .NET 9.0  | Default        | Default     | Default     |  66.9768 ns |  0.4560 ns | 0.4042 ns | 202.08 |    3.76 |      - |         - |          NA |
-| SendCommand_FiveBehaviors        | .NET 9.0  | .NET 9.0  | Default        | Default     | Default     | 230.8299 ns |  0.5628 ns | 0.5264 ns | 696.46 |   12.41 |      - |         - |          NA |
-| PublishNotification_OneHandler   | .NET 9.0  | .NET 9.0  | Default        | Default     | Default     |  53.7109 ns |  0.3067 ns | 0.2869 ns | 162.06 |    2.99 | 0.0014 |      24 B |          NA |
-| PublishNotification_FiveHandlers | .NET 9.0  | .NET 9.0  | Default        | Default     | Default     | 219.1796 ns |  0.5588 ns | 0.5227 ns | 661.30 |   11.79 | 0.0072 |     120 B |          NA |
-| PublishNotification_Parallel     | .NET 9.0  | .NET 9.0  | Default        | Default     | Default     | 202.2453 ns |  1.9274 ns | 1.8029 ns | 610.21 |   12.01 | 0.0114 |     192 B |          NA |
-| NestedSend                       | .NET 9.0  | .NET 9.0  | Default        | Default     | Default     |  76.6385 ns |  0.2752 ns | 0.2149 ns | 231.23 |    4.14 | 0.0014 |      24 B |          NA |
-| DirectCall                       | ShortRun  | .NET 10.0 | 3              | 1           | 3           |   0.2983 ns |  0.1200 ns | 0.0066 ns |   0.90 |    0.02 |      - |         - |          NA |
-| SendCommand_NoBehaviors          | ShortRun  | .NET 10.0 | 3              | 1           | 3           |  20.2903 ns |  0.3130 ns | 0.0172 ns |  61.22 |    1.10 |      - |         - |          NA |
-| SendQuery_NoBehaviors            | ShortRun  | .NET 10.0 | 3              | 1           | 3           |  15.6077 ns |  2.9184 ns | 0.1600 ns |  47.09 |    0.93 |      - |         - |          NA |
-| SendCommand_OneBehavior          | ShortRun  | .NET 10.0 | 3              | 1           | 3           |  51.0405 ns |  1.0097 ns | 0.0553 ns | 154.00 |    2.76 |      - |         - |          NA |
-| SendCommand_FiveBehaviors        | ShortRun  | .NET 10.0 | 3              | 1           | 3           | 173.1691 ns |  7.1011 ns | 0.3892 ns | 522.48 |    9.39 |      - |         - |          NA |
-| PublishNotification_OneHandler   | ShortRun  | .NET 10.0 | 3              | 1           | 3           |  38.5973 ns |  3.1126 ns | 0.1706 ns | 116.45 |    2.13 | 0.0014 |      24 B |          NA |
-| PublishNotification_FiveHandlers | ShortRun  | .NET 10.0 | 3              | 1           | 3           | 201.2513 ns | 28.1394 ns | 1.5424 ns | 607.21 |   11.52 | 0.0072 |     120 B |          NA |
-| PublishNotification_Parallel     | ShortRun  | .NET 10.0 | 3              | 1           | 3           | 184.3959 ns | 21.4187 ns | 1.1740 ns | 556.36 |   10.37 | 0.0114 |     192 B |          NA |
-| NestedSend                       | ShortRun  | .NET 10.0 | 3              | 1           | 3           |  71.4934 ns | 16.7636 ns | 0.9189 ns | 215.71 |    4.49 | 0.0014 |      24 B |          NA |
+| Method                           | Job       | Runtime   | IterationCount | LaunchCount | WarmupCount | Mean        | Error      | StdDev    | Median      | Ratio  | RatioSD | Gen0   | Allocated | Alloc Ratio |
+|--------------------------------- |---------- |---------- |--------------- |------------ |------------ |------------:|-----------:|----------:|------------:|-------:|--------:|-------:|----------:|------------:|
+| DirectCall                       | .NET 10.0 | .NET 10.0 | Default        | Default     | Default     |   0.2849 ns |  0.0483 ns | 0.0707 ns |   0.2543 ns |   0.53 |    0.15 |      - |         - |          NA |
+| SendCommand_NoBehaviors          | .NET 10.0 | .NET 10.0 | Default        | Default     | Default     |  13.5026 ns |  0.1380 ns | 0.1152 ns |  13.4880 ns |  25.23 |    3.31 |      - |         - |          NA |
+| SendQuery_NoBehaviors            | .NET 10.0 | .NET 10.0 | Default        | Default     | Default     |   9.1573 ns |  0.0402 ns | 0.0314 ns |   9.1476 ns |  17.11 |    2.24 |      - |         - |          NA |
+| SendCommand_OneBehavior          | .NET 10.0 | .NET 10.0 | Default        | Default     | Default     |  24.5043 ns |  0.2644 ns | 0.2207 ns |  24.4937 ns |  45.79 |    6.01 |      - |         - |          NA |
+| SendCommand_FiveBehaviors        | .NET 10.0 | .NET 10.0 | Default        | Default     | Default     |  81.4888 ns |  0.2224 ns | 0.1857 ns |  81.4244 ns | 152.27 |   19.94 |      - |         - |          NA |
+| PublishNotification_OneHandler   | .NET 10.0 | .NET 10.0 | Default        | Default     | Default     |  25.6739 ns |  0.2202 ns | 0.1719 ns |  25.6629 ns |  47.98 |    6.29 | 0.0003 |      24 B |          NA |
+| PublishNotification_FiveHandlers | .NET 10.0 | .NET 10.0 | Default        | Default     | Default     |  67.6890 ns |  1.3740 ns | 2.5468 ns |  66.9811 ns | 126.49 |   17.21 | 0.0014 |     120 B |          NA |
+| PublishNotification_Parallel     | .NET 10.0 | .NET 10.0 | Default        | Default     | Default     |  89.9866 ns |  1.7879 ns | 1.9130 ns |  89.3416 ns | 168.15 |   22.29 | 0.0023 |     192 B |          NA |
+| NestedSend                       | .NET 10.0 | .NET 10.0 | Default        | Default     | Default     |  42.4321 ns |  0.8925 ns | 1.5632 ns |  41.9721 ns |  79.29 |   10.77 | 0.0002 |      24 B |          NA |
+| DirectCall                       | .NET 8.0  | .NET 8.0  | Default        | Default     | Default     |   0.5452 ns |  0.0628 ns | 0.0794 ns |   0.5212 ns |   1.02 |    0.20 |      - |         - |          NA |
+| SendCommand_NoBehaviors          | .NET 8.0  | .NET 8.0  | Default        | Default     | Default     |  17.5343 ns |  0.1674 ns | 0.1398 ns |  17.5948 ns |  32.77 |    4.30 |      - |         - |          NA |
+| SendQuery_NoBehaviors            | .NET 8.0  | .NET 8.0  | Default        | Default     | Default     |  15.8975 ns |  0.3587 ns | 0.4537 ns |  15.8311 ns |  29.71 |    3.98 |      - |         - |          NA |
+| SendCommand_OneBehavior          | .NET 8.0  | .NET 8.0  | Default        | Default     | Default     |  35.8272 ns |  0.7305 ns | 1.2405 ns |  35.5946 ns |  66.95 |    9.06 |      - |         - |          NA |
+| SendCommand_FiveBehaviors        | .NET 8.0  | .NET 8.0  | Default        | Default     | Default     | 166.0795 ns |  1.1003 ns | 0.8590 ns | 166.2393 ns | 310.35 |   40.68 |      - |         - |          NA |
+| PublishNotification_OneHandler   | .NET 8.0  | .NET 8.0  | Default        | Default     | Default     |  35.6037 ns |  0.6857 ns | 0.6078 ns |  35.3673 ns |  66.53 |    8.78 | 0.0002 |      24 B |          NA |
+| PublishNotification_FiveHandlers | .NET 8.0  | .NET 8.0  | Default        | Default     | Default     |  88.5652 ns |  1.7583 ns | 2.4068 ns |  88.8684 ns | 165.50 |   22.11 | 0.0014 |     120 B |          NA |
+| PublishNotification_Parallel     | .NET 8.0  | .NET 8.0  | Default        | Default     | Default     | 107.7850 ns |  2.1855 ns | 2.6840 ns | 107.1603 ns | 201.41 |   26.82 | 0.0024 |     200 B |          NA |
+| NestedSend                       | .NET 8.0  | .NET 8.0  | Default        | Default     | Default     |  52.5970 ns |  0.7300 ns | 0.6096 ns |  52.4735 ns |  98.29 |   12.92 | 0.0002 |      24 B |          NA |
+| DirectCall                       | .NET 9.0  | .NET 9.0  | Default        | Default     | Default     |   0.3073 ns |  0.0594 ns | 0.0907 ns |   0.2615 ns |   0.57 |    0.18 |      - |         - |          NA |
+| SendCommand_NoBehaviors          | .NET 9.0  | .NET 9.0  | Default        | Default     | Default     |  14.2741 ns |  0.1354 ns | 0.1131 ns |  14.2676 ns |  26.67 |    3.50 |      - |         - |          NA |
+| SendQuery_NoBehaviors            | .NET 9.0  | .NET 9.0  | Default        | Default     | Default     |  11.1047 ns |  0.2739 ns | 0.5469 ns |  10.8976 ns |  20.75 |    2.90 |      - |         - |          NA |
+| SendCommand_OneBehavior          | .NET 9.0  | .NET 9.0  | Default        | Default     | Default     |  31.5064 ns |  0.6742 ns | 0.5977 ns |  31.3746 ns |  58.87 |    7.79 |      - |         - |          NA |
+| SendCommand_FiveBehaviors        | .NET 9.0  | .NET 9.0  | Default        | Default     | Default     | 143.6553 ns |  2.9369 ns | 5.2959 ns | 141.6634 ns | 268.44 |   36.47 |      - |         - |          NA |
+| PublishNotification_OneHandler   | .NET 9.0  | .NET 9.0  | Default        | Default     | Default     |  35.3717 ns |  0.4050 ns | 0.3382 ns |  35.4039 ns |  66.10 |    8.68 | 0.0002 |      24 B |          NA |
+| PublishNotification_FiveHandlers | .NET 9.0  | .NET 9.0  | Default        | Default     | Default     |  81.5169 ns |  1.6614 ns | 2.3827 ns |  80.4022 ns | 152.33 |   20.41 | 0.0014 |     120 B |          NA |
+| PublishNotification_Parallel     | .NET 9.0  | .NET 9.0  | Default        | Default     | Default     | 102.8636 ns |  1.9945 ns | 1.7681 ns | 102.9233 ns | 192.22 |   25.37 | 0.0023 |     192 B |          NA |
+| NestedSend                       | .NET 9.0  | .NET 9.0  | Default        | Default     | Default     |  45.4880 ns |  0.7175 ns | 0.6361 ns |  45.3942 ns |  85.00 |   11.19 | 0.0002 |      24 B |          NA |
+| DirectCall                       | ShortRun  | .NET 10.0 | 3              | 1           | 3           |   0.1568 ns |  0.2439 ns | 0.0134 ns |   0.1590 ns |   0.29 |    0.04 |      - |         - |          NA |
+| SendCommand_NoBehaviors          | ShortRun  | .NET 10.0 | 3              | 1           | 3           |  13.4837 ns |  6.3220 ns | 0.3465 ns |  13.4730 ns |  25.20 |    3.36 |      - |         - |          NA |
+| SendQuery_NoBehaviors            | ShortRun  | .NET 10.0 | 3              | 1           | 3           |   9.0283 ns |  7.0163 ns | 0.3846 ns |   8.8285 ns |  16.87 |    2.30 |      - |         - |          NA |
+| SendCommand_OneBehavior          | ShortRun  | .NET 10.0 | 3              | 1           | 3           |  29.0239 ns |  6.0339 ns | 0.3307 ns |  29.1148 ns |  54.24 |    7.16 |      - |         - |          NA |
+| SendCommand_FiveBehaviors        | ShortRun  | .NET 10.0 | 3              | 1           | 3           |  83.4112 ns |  8.9567 ns | 0.4909 ns |  83.3340 ns | 155.87 |   20.54 |      - |         - |          NA |
+| PublishNotification_OneHandler   | ShortRun  | .NET 10.0 | 3              | 1           | 3           |  26.9895 ns |  0.9669 ns | 0.0530 ns |  27.0150 ns |  50.43 |    6.64 | 0.0002 |      24 B |          NA |
+| PublishNotification_FiveHandlers | ShortRun  | .NET 10.0 | 3              | 1           | 3           |  66.3850 ns | 49.2533 ns | 2.6997 ns |  65.4340 ns | 124.05 |   16.86 | 0.0014 |     120 B |          NA |
+| PublishNotification_Parallel     | ShortRun  | .NET 10.0 | 3              | 1           | 3           |  89.9840 ns | 19.4107 ns | 1.0640 ns |  90.4713 ns | 168.15 |   22.21 | 0.0023 |     192 B |          NA |
+| NestedSend                       | ShortRun  | .NET 10.0 | 3              | 1           | 3           |  44.0478 ns | 18.7179 ns | 1.0260 ns |  44.0635 ns |  82.31 |   10.96 | 0.0002 |      24 B |          NA |
