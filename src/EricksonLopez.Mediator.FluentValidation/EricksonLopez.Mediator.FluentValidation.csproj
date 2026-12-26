@@ -1,25 +1,29 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <IsPackable>true</IsPackable>
-    <Description>FluentValidation pipeline behavior and extensions for EricksonLopez.Mediator.</Description>
-    <PackageTags>$(CommonPackageTags);fluentvalidation;validation;pipeline;input-validation</PackageTags>
-    <!-- Native AOT: this package uses [RequiresUnreferencedCode] on assembly-scanning helpers.
-         ValidationPipelineBehavior<TRequest,TResponse> itself is AOT-safe when validators
-         are registered explicitly (without assembly scanning). -->
-    <IsAotCompatible Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))">false</IsAotCompatible>
+    <Description>Zero-reflection FluentValidation and unified validation pipeline behavior for EricksonLopez.Mediator.</Description>
+    <PackageTags>$(CommonPackageTags);mediator;cqrs;fluentvalidation;validation;pipeline;input-validation</PackageTags>
+    <!-- EX-AOT-PARTIAL: ValidationPipelineBehavior and explicit validator/factory registration are 100% Native AOT compatible; AddMediatorFluentValidatorsFromAssembly is marked [RequiresUnreferencedCode] due to FluentValidation.AssemblyScanner. -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\EricksonLopez.Mediator\EricksonLopez.Mediator.csproj" />
     <ProjectReference Include="..\EricksonLopez.Mediator.Result\EricksonLopez.Mediator.Result.csproj" />
+    <ProjectReference Include="..\EricksonLopez.Validation\EricksonLopez.Validation.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="EricksonLopez.Result.FluentValidation" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
   </ItemGroup>
 
   <ItemGroup>

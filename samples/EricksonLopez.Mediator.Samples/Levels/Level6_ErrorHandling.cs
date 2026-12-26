@@ -9,7 +9,6 @@ using EricksonLopez.Mediator.Testing;
 
 namespace Sample.Levels.Level6_ErrorHandling;
 
-// --- 1. High-frequency Command for Rate Limiting Demonstration ---
 
 /// <summary>
 /// Represents a high-frequency operation subject to rate limiting.
@@ -34,7 +33,6 @@ public sealed class GenerateReportCommandHandler : ICommandHandler<GenerateRepor
     }
 }
 
-// --- 2. Notification with Exception Aggregation Strategy ---
 
 /// <summary>
 /// Represents a critical system notification published with <see cref="PublishStrategy.SequentialAggregateExceptions"/>
@@ -183,4 +181,19 @@ public static class Demo
 
         Console.WriteLine("--------------------------------------------------------------------------------\n");
     }
+}
+
+/// <summary>
+/// <see cref="ILevel"/> adapter for Level 06.
+/// </summary>
+public sealed class Level06(IMediator mediator) : ILevel
+{
+    /// <inheritdoc/>
+    public int LevelNumber => 6;
+
+    /// <inheritdoc/>
+    public string Title => "Fault Models, Rate Limiting & Exception Aggregation";
+
+    /// <inheritdoc/>
+    public Task RunAsync() => Demo.RunAsync(mediator);
 }

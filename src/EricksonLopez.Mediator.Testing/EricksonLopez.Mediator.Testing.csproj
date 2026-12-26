@@ -2,14 +2,15 @@
 
   <ItemGroup>
     <ProjectReference Include="..\EricksonLopez.Mediator\EricksonLopez.Mediator.csproj" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
   </ItemGroup>
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <IsPackable>true</IsPackable>
     <Description>In-memory FakeMediator and testing doubles for EricksonLopez.Mediator.</Description>
-    <PackageTags>$(CommonPackageTags);unit-testing;test-doubles;mocking;in-memory</PackageTags>
+    <PackageTags>$(CommonPackageTags);mediator;cqrs;unit-testing;test-doubles;in-memory</PackageTags>
   </PropertyGroup>
 
 </Project>

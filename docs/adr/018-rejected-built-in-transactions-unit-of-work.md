@@ -22,7 +22,7 @@ Some mediators or frameworks (Wolverine) provide automatic transaction managemen
 - Coupling the mediator to a persistence abstraction violates the principle that the mediator is persistence-agnostic
 
 ### Ecosystem
-This is where `EricksonLopez.Dapper.Extensions` or EF Core's `IUnitOfWork` pattern belongs. Not the mediator.
+This is where `EricksonLopez.DapperExtensions` or EF Core's `IUnitOfWork` pattern belongs. Not the mediator.
 
 ---
 

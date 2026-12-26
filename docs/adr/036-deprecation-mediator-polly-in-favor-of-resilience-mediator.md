@@ -38,9 +38,8 @@ for "Mediator resilience pipeline integration".
 
 ## Decision
 
-Mark all public types in `EricksonLopez.Mediator.Polly` with `[Obsolete(error: false)]` directing consumers to
-`EricksonLopez.Resilience.Mediator`. The package is retained for backward compatibility but will not receive
-new features. Removal is planned for the next major version (v2.0).
+In v1.x, all public types in `EricksonLopez.Mediator.Polly` were deprecated directing consumers to
+`EricksonLopez.Resilience.Mediator`, and in v3.0.0 `EricksonLopez.Mediator.Polly` was completely removed from the package surface.
 
 Affected types:
 - `PollyResilienceBehavior<TRequest, TResponse>` — replaced by `ResiliencePipelineBehavior<TRequest, TResponse>` in `EricksonLopez.Resilience.Mediator`
@@ -69,8 +68,7 @@ Affected types:
 - Migration requires adding a new package reference to `EricksonLopez.Resilience.DependencyInjection`.
 
 ### Neutral
-- `Mediator.Polly` continues to function correctly (`error: false`). No runtime behavior change.
-- Hard removal deferred to v2.0 (semver major) to provide migration window.
+- Hard removal of `EricksonLopez.Mediator.Polly` completed in v3.0.0 following the deprecation migration window.
 
 ## Migration Guide
 

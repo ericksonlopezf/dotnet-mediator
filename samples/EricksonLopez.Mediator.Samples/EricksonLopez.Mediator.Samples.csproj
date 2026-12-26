@@ -1,3 +1,4 @@
+<!-- Copyright © Erickson Lopez. MIT License. -->
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
@@ -8,7 +9,7 @@
     <ProjectReference Include="..\..\src\EricksonLopez.Mediator.Testing\EricksonLopez.Mediator.Testing.csproj" />
     <ProjectReference Include="..\..\src\EricksonLopez.Mediator.FluentValidation\EricksonLopez.Mediator.FluentValidation.csproj" />
     <ProjectReference Include="..\..\src\EricksonLopez.Mediator.Caching\EricksonLopez.Mediator.Caching.csproj" />
-    <ProjectReference Include="..\..\src\EricksonLopez.Mediator.Polly\EricksonLopez.Mediator.Polly.csproj" />
+    <ProjectReference Include="..\..\src\EricksonLopez.Validation\EricksonLopez.Validation.csproj" />
     <ProjectReference Include="..\..\src\EricksonLopez.Mediator.Generator\EricksonLopez.Mediator.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\src\EricksonLopez.Mediator.Result\EricksonLopez.Mediator.Result.csproj" />
   </ItemGroup>
@@ -19,17 +20,14 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFrameworks></TargetFrameworks>
     <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Sample</RootNamespace>
+    <AssemblyName>EricksonLopez.Mediator.Samples</AssemblyName>
     <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
     <IsPackable>false</IsPackable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <PublishAot>true</PublishAot>
-    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
-    <CompilerGeneratedFilesOutputPath>Generated</CompilerGeneratedFilesOutputPath>
-    <NoWarn>$(NoWarn);CA2201;CA1852;CA1805;IL2026;CA1711</NoWarn>
+    <NoWarn>$(NoWarn);CA1707;IDE1006;CA1848;CA2007;CA1861;CA1859;CA1852;CA1031;CA1303;CA1812</NoWarn>
   </PropertyGroup>
-
-  <ItemGroup>
-    <Compile Remove="Generated\**" />
-  </ItemGroup>
 </Project>

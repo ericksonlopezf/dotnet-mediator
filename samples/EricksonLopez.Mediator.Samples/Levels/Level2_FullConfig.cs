@@ -112,7 +112,7 @@ public static class Demo
     /// <summary>
     /// Runs the full configuration demonstration.
     /// </summary>
-    /// <param name="mediator">The mediator instance used for dispatching messages.</param>
+    /// <param name="mediator">The mediator instance for dispatching messages.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
     public static async Task RunAsync(IMediator mediator)
     {
@@ -134,7 +134,6 @@ public static class Demo
         Console.WriteLine();
         Console.WriteLine();
 
-        // --- All 5 Compile-Time Validation Attributes ---
         Console.WriteLine("3. [ValidateNotNull] — null-guard attribute on request properties:");
         try
         {
@@ -212,7 +211,21 @@ public static class Demo
     }
 }
 
-// ─── [ValidateNotNull] + [ValidateRegex] + [ValidateNotEmpty] + [ValidateLength] + [ValidateRange] ───
+/// <summary>
+/// <see cref="ILevel"/> adapter for Level 02.
+/// </summary>
+public sealed class Level02(IMediator mediator) : ILevel
+{
+    /// <inheritdoc/>
+    public int LevelNumber => 2;
+
+    /// <inheritdoc/>
+    public string Title => "Full Configuration, Pipelines, Streaming & Compile-Time Validation";
+
+    /// <inheritdoc/>
+    public Task RunAsync() => Demo.RunAsync(mediator);
+}
+
 
 /// <summary>
 /// Demonstrates all compile-time validation attributes:

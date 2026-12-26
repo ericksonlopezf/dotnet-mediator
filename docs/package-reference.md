@@ -2,17 +2,21 @@
 
 ```mermaid
 graph TD
-    Abstractions[EricksonLopez.Mediator<br/>Core Interfaces & Generator]
-    FluentVal[EricksonLopez.Mediator.FluentValidation]
-    PollyPkg[EricksonLopez.Mediator.Polly]
-    OTelPkg[EricksonLopez.Mediator.OpenTelemetry]
-    RatePkg[EricksonLopez.Mediator.RateLimiting]
-    ResultPkg[EricksonLopez.Mediator.Result]
-    ApiPkg[EricksonLopez.Mediator.AspNetCore]
-    TestingPkg[EricksonLopez.Mediator.Testing]
+    Abstractions["EricksonLopez.Mediator — Core Interfaces & StaticMediator"]
+    Generator["EricksonLopez.Mediator.Generator — Roslyn Source Generator & Analyzers"]
+    CachingPkg["EricksonLopez.Mediator.Caching"]
+    ValidationPkg["EricksonLopez.Validation"]
+    FluentVal["EricksonLopez.Mediator.FluentValidation"]
+    OTelPkg["EricksonLopez.Mediator.OpenTelemetry"]
+    RatePkg["EricksonLopez.Mediator.RateLimiting"]
+    ResultPkg["EricksonLopez.Mediator.Result"]
+    ApiPkg["EricksonLopez.Mediator.AspNetCore"]
+    TestingPkg["EricksonLopez.Mediator.Testing"]
 
+    Generator -.->|"Generates Code"| Abstractions
+    CachingPkg --> Abstractions
     FluentVal --> Abstractions
-    PollyPkg --> Abstractions
+    FluentVal --> ValidationPkg
     OTelPkg --> Abstractions
     RatePkg --> Abstractions
     ResultPkg --> Abstractions

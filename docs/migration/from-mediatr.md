@@ -38,14 +38,24 @@ Change `Task<TResponse>` returns to `ValueTask<TResponse>` or `ValueTask<Result<
 public class GetOrderQuery : IRequest<OrderDto> { }
 public class GetOrderHandler : IRequestHandler<GetOrderQuery, OrderDto>
 {
-    public Task<OrderDto> Handle(GetOrderQuery request, CancellationToken ct) => ...;
+    public Task<OrderDto> Handle(GetOrderQuery request, CancellationToken ct) => Task.FromResult(new OrderDto());
 }
 
 // After (EricksonLopez.Mediator)
 public readonly record struct GetOrderQuery(Guid Id) : IQuery<Result<OrderDto>>;
 public sealed class GetOrderHandler : IQueryHandler<GetOrderQuery, Result<OrderDto>>
 {
-    public ValueTask<Result<OrderDto>> Handle(GetOrderQuery query, CancellationToken ct) => ...;
+    public ValueTask<Result<OrderDto>> Handle(GetOrderQuery query, CancellationToken ct) =>
+        ValueTask.FromResult(Result<OrderDto>.Success(new OrderDto()));
+}
+
+public static class OrderQueryCaller
+{
+    public static async ValueTask<Result<OrderDto>> RunAsync(IMediator mediator, Guid id, CancellationToken ct)
+    {
+        // Use SendQuery / SendCommand to guarantee 0 B allocation when using value-type struct messages:
+        return await mediator.SendQuery<GetOrderQuery, Result<OrderDto>>(new GetOrderQuery(id), ct);
+    }
 }
 ```
 

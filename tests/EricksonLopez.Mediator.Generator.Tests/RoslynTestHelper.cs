@@ -2,10 +2,14 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Runtime.Loader;
 using EricksonLopez.Result;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Diagnostics;
 using Xunit;
 
 namespace EricksonLopez.Mediator.Generator.Tests;
@@ -17,7 +21,7 @@ public static class RoslynTestHelper
 {
     private static readonly Lazy<List<MetadataReference>> SharedReferences = new(() =>
     {
-        var refs = AppDomain.CurrentDomain.GetAssemblies()
+        var refs = AssemblyLoadContext.Default.Assemblies
             .Where(a => !a.IsDynamic && !string.IsNullOrWhiteSpace(a.Location))
             .Select(a => (MetadataReference)MetadataReference.CreateFromFile(a.Location))
             .ToList();
@@ -25,6 +29,7 @@ public static class RoslynTestHelper
         refs.Add(MetadataReference.CreateFromFile(typeof(IMediator).Assembly.Location));
         refs.Add(MetadataReference.CreateFromFile(typeof(EricksonLopez.Result.Result<>).Assembly.Location));
         refs.Add(MetadataReference.CreateFromFile(typeof(IServiceProvider).Assembly.Location));
+        refs.Add(MetadataReference.CreateFromFile(typeof(EricksonLopez.Mediator.Result.IResultFactory<>).Assembly.Location));
 
         return refs;
     });
@@ -118,6 +123,36 @@ public static class RoslynTestHelper
         Assert.NotEqual(Location.None, diagnostic.Location);
 
         return diagnostic;
+    }
+
+    /// <summary>
+    /// Executes a Roslyn diagnostic analyzer against the compilation deterministically on the calling thread.
+    /// </summary>
+    public static async System.Threading.Tasks.Task<ImmutableArray<Diagnostic>> RunAnalyzerAsync(
+        Compilation compilation,
+        DiagnosticAnalyzer analyzer,
+        System.Threading.CancellationToken cancellationToken = default)
+    {
+        var options = new CompilationWithAnalyzersOptions(
+            options: new AnalyzerOptions(ImmutableArray<AdditionalText>.Empty),
+            onAnalyzerException: null,
+            concurrentAnalysis: false,
+            logAnalyzerExecutionTime: false);
+        var compilationWithAnalyzers = compilation.WithAnalyzers(
+            ImmutableArray.Create(analyzer),
+            options);
+        return await compilationWithAnalyzers.GetAnalyzerDiagnosticsAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Loads an emitted PE image into an isolated collectible <see cref="AssemblyLoadContext"/> so dynamically compiled
+    /// test assemblies never pollute <see cref="AppDomain.CurrentDomain"/> across mutation test runs.
+    /// </summary>
+    public static Assembly LoadCollectibleAssembly(byte[] peBytes, out AssemblyLoadContext loadContext)
+    {
+        loadContext = new AssemblyLoadContext($"MediatorGenTest_{Guid.NewGuid():N}", isCollectible: true);
+        using var stream = new MemoryStream(peBytes, writable: false);
+        return loadContext.LoadFromStream(stream);
     }
 }
 

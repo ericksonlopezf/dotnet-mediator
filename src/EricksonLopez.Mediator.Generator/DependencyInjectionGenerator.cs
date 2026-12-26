@@ -1,12 +1,13 @@
 // Copyright © Erickson Lopez. MIT License.
 using System;
+using System.Linq;
 using System.Text;
-using Microsoft.CodeAnalysis;
 
 namespace EricksonLopez.Mediator.Generator;
 
 /// <summary>
-/// Generates dependency injection registration code for discovered mediator components.
+/// Generates dependency injection registration code for discovered mediator components
+/// using deterministic ordinal sorting and compiler-generated metadata attributes.
 /// </summary>
 public static class DependencyInjectionGenerator
 {
@@ -27,6 +28,11 @@ public static class DependencyInjectionGenerator
         sb.AppendLine();
         sb.AppendLine("namespace Microsoft.Extensions.DependencyInjection");
         sb.AppendLine("{");
+        sb.AppendLine("    /// <summary>");
+        sb.AppendLine("    /// Provides dependency injection extension methods for registering generated mediator services.");
+        sb.AppendLine("    /// </summary>");
+        sb.AppendLine("    [global::System.CodeDom.Compiler.GeneratedCode(\"EricksonLopez.Mediator.Generator\", \"2.0.0\")]");
+        sb.AppendLine("    [global::System.Runtime.CompilerServices.CompilerGenerated]");
         sb.AppendLine("    public static class GeneratedMediatorExtensions");
         sb.AppendLine("    {");
         sb.AppendLine("        /// <summary>");
@@ -34,6 +40,8 @@ public static class DependencyInjectionGenerator
         sb.AppendLine("        /// </summary>");
         sb.AppendLine("        /// <param name=\"services\">The service collection to register into.</param>");
         sb.AppendLine("        /// <param name=\"lifetime\">The service lifetime for <see cref=\"IMediator\"/>, <see cref=\"ISender\"/>, and <see cref=\"IPublisher\"/> (default: <see cref=\"ServiceLifetime.Scoped\"/>).</param>");
+        sb.AppendLine("        /// <returns>The updated <see cref=\"IServiceCollection\"/> for chaining.</returns>");
+        sb.AppendLine("        /// <exception cref=\"global::System.ArgumentNullException\"><paramref name=\"services\"/> is <see langword=\"null\"/>.</exception>");
         sb.AppendLine("        public static IServiceCollection AddEricksonLopezMediator(this IServiceCollection services, ServiceLifetime lifetime = ServiceLifetime.Scoped)");
         sb.AppendLine("        {");
         sb.AppendLine("            services.TryAdd(new ServiceDescriptor(typeof(IMediator), typeof(GeneratedMediator), lifetime));");
@@ -41,43 +49,51 @@ public static class DependencyInjectionGenerator
         sb.AppendLine("            services.TryAdd(new ServiceDescriptor(typeof(IPublisher), sp => sp.GetRequiredService<IMediator>(), lifetime));");
         sb.AppendLine();
 
-        foreach (var handler in model.CommandHandlers)
+        foreach (var handler in model.CommandHandlers.OrderBy(h => h.HandlerType, StringComparer.Ordinal))
         {
-            var handlerType = handler.HandlerType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-            sb.AppendLine($"            services.TryAdd{handler.Lifetime}<{handlerType}>();");
+            sb.AppendLine($"            services.TryAdd{handler.Lifetime}<{handler.HandlerType}>();");
         }
 
-        foreach (var handler in model.QueryHandlers)
+        foreach (var handler in model.QueryHandlers.OrderBy(h => h.HandlerType, StringComparer.Ordinal))
         {
-            var handlerType = handler.HandlerType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-            sb.AppendLine($"            services.TryAdd{handler.Lifetime}<{handlerType}>();");
+            sb.AppendLine($"            services.TryAdd{handler.Lifetime}<{handler.HandlerType}>();");
         }
 
-        foreach (var handler in model.NotificationHandlers)
+        foreach (var handler in model.NotificationHandlers.OrderBy(h => h.HandlerType, StringComparer.Ordinal))
         {
-            var handlerType = handler.HandlerType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-            sb.AppendLine($"            services.TryAdd{handler.Lifetime}<{handlerType}>();");
+            sb.AppendLine($"            services.TryAdd{handler.Lifetime}<{handler.HandlerType}>();");
         }
 
-        foreach (var handler in model.StreamHandlers)
+        foreach (var handler in model.StreamHandlers.OrderBy(h => h.HandlerType, StringComparer.Ordinal))
         {
-            var handlerType = handler.HandlerType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-            sb.AppendLine($"            services.TryAdd{handler.Lifetime}<{handlerType}>();");
+            sb.AppendLine($"            services.TryAdd{handler.Lifetime}<{handler.HandlerType}>();");
         }
 
-        foreach (var behavior in model.AllBehaviors)
+        foreach (var behavior in model.AllBehaviors.OrderBy(b => b.BehaviorType, StringComparer.Ordinal))
         {
-            var behaviorType = behavior.BehaviorType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-            sb.AppendLine($"            services.TryAdd{behavior.Lifetime}<{behaviorType}>();");
+            sb.AppendLine($"            services.TryAdd{behavior.Lifetime}<{behavior.BehaviorType}>();");
         }
 
-        // Register Result Factories
-        int factoryIndex = 0;
-        foreach (var resultType in model.ResultResponseTypes)
+        // Register Result Factories (gated on contract presence and deterministically ordered)
+        if (model.HasResultFactoryContract && model.ResultResponseTypes.Count > 0)
         {
-            var resTypeStr = resultType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-            sb.AppendLine($"            services.TryAddSingleton<global::EricksonLopez.Mediator.Result.IResultFactory<{resTypeStr}>, ResultFactory{factoryIndex}>();");
-            factoryIndex++;
+            foreach (var resultType in model.ResultResponseTypes.OrderBy(r => r, StringComparer.Ordinal))
+            {
+                var safeName = GetSafeStructName(resultType);
+                var factoryClassName = $"ResultFactory_{safeName}";
+                sb.AppendLine($"            services.TryAddSingleton<global::EricksonLopez.Mediator.Result.IResultFactory<{resultType}>, {factoryClassName}>();");
+            }
+        }
+
+        // Register Validation Failure Factories (ADR-048: zero-reflection validation short-circuiting)
+        if (model.HasValidationFailureFactoryContract && model.ResultResponseTypes.Count > 0)
+        {
+            foreach (var resultType in model.ResultResponseTypes.OrderBy(r => r, StringComparer.Ordinal))
+            {
+                var safeName = GetSafeStructName(resultType);
+                var validationFactoryClassName = $"ValidationFailureFactory_{safeName}";
+                sb.AppendLine($"            services.TryAddSingleton<global::EricksonLopez.Validation.IValidationFailureFactory<{resultType}>, {validationFactoryClassName}>();");
+            }
         }
 
         sb.AppendLine();
@@ -86,23 +102,78 @@ public static class DependencyInjectionGenerator
         sb.AppendLine("    }");
         sb.AppendLine();
 
-        // Generate Factory Classes
-        factoryIndex = 0;
-        foreach (var resultType in model.ResultResponseTypes)
+        // Generate Factory Classes (gated on contract presence and deterministically named)
+        if (model.HasResultFactoryContract && model.ResultResponseTypes.Count > 0)
         {
-            var resTypeStr = resultType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-            sb.AppendLine($"    internal sealed class ResultFactory{factoryIndex} : global::EricksonLopez.Mediator.Result.IResultFactory<{resTypeStr}>");
-            sb.AppendLine("    {");
-            sb.AppendLine($"        public {resTypeStr} CreateFailure(global::EricksonLopez.Result.Error error)");
-            sb.AppendLine("        {");
-            sb.AppendLine($"            return {resTypeStr}.Failure(error);");
-            sb.AppendLine("        }");
-            sb.AppendLine("    }");
-            factoryIndex++;
+            foreach (var resultType in model.ResultResponseTypes.OrderBy(r => r, StringComparer.Ordinal))
+            {
+                var safeName = GetSafeStructName(resultType);
+                var factoryClassName = $"ResultFactory_{safeName}";
+                sb.AppendLine("    [global::System.CodeDom.Compiler.GeneratedCode(\"EricksonLopez.Mediator.Generator\", \"2.0.0\")]");
+                sb.AppendLine("    [global::System.Runtime.CompilerServices.CompilerGenerated]");
+                sb.AppendLine($"    internal sealed class {factoryClassName} : global::EricksonLopez.Mediator.Result.IResultFactory<{resultType}>");
+                sb.AppendLine("    {");
+                sb.AppendLine($"        public {resultType} CreateFailure(global::EricksonLopez.Result.Error error)");
+                sb.AppendLine("        {");
+                sb.AppendLine($"            return {resultType}.Failure(error);");
+                sb.AppendLine("        }");
+                sb.AppendLine("    }\n");
+            }
+        }
+
+        if (model.HasValidationFailureFactoryContract && model.ResultResponseTypes.Count > 0)
+        {
+            foreach (var resultType in model.ResultResponseTypes.OrderBy(r => r, StringComparer.Ordinal))
+            {
+                var safeName = GetSafeStructName(resultType);
+                var validationFactoryClassName = $"ValidationFailureFactory_{safeName}";
+                sb.AppendLine("    [global::System.CodeDom.Compiler.GeneratedCode(\"EricksonLopez.Mediator.Generator\", \"2.0.0\")]");
+                sb.AppendLine("    [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]");
+                sb.AppendLine("    [global::System.Runtime.CompilerServices.CompilerGenerated]");
+                sb.AppendLine($"    internal sealed class {validationFactoryClassName} : global::EricksonLopez.Validation.IValidationFailureFactory<{resultType}>");
+                sb.AppendLine("    {");
+                sb.AppendLine($"        public {resultType} CreateFailure(global::EricksonLopez.Validation.ValidationResult validationResult)");
+                sb.AppendLine("        {");
+                sb.AppendLine("            var failures = validationResult.Failures;");
+                sb.AppendLine("            var innerErrors = new global::EricksonLopez.Result.Error[failures.Count];");
+                sb.AppendLine("            for (int i = 0; i < failures.Count; i++)");
+                sb.AppendLine("            {");
+                sb.AppendLine("                var failure = failures[i];");
+                sb.AppendLine("                var errorCode = failure.ErrorCode is { Length: > 0 } code && !string.IsNullOrWhiteSpace(code)");
+                sb.AppendLine("                    ? code");
+                sb.AppendLine("                    : string.IsNullOrWhiteSpace(failure.PropertyName)");
+                sb.AppendLine("                        ? \"Validation.Model\"");
+                sb.AppendLine("                        : $\"Validation.{failure.PropertyName}\";");
+                sb.AppendLine("                var builder = global::EricksonLopez.Result.Error.Create(errorCode, failure.ErrorMessage)");
+                sb.AppendLine("                    .WithType(global::EricksonLopez.Result.ErrorType.Validation)");
+                sb.AppendLine("                    .WithSeverity(global::EricksonLopez.Result.ErrorSeverity.Error)");
+                sb.AppendLine("                    .WithMetadata(\"propertyName\", failure.PropertyName);");
+                sb.AppendLine("                innerErrors[i] = builder.Build();");
+                sb.AppendLine("            }");
+                sb.AppendLine();
+                sb.AppendLine("            var error = global::EricksonLopez.Result.Error.Create(");
+                sb.AppendLine("                    \"Validation.Failed\",");
+                sb.AppendLine("                    $\"{failures.Count} validation error(s) occurred.\")");
+                sb.AppendLine("                .WithType(global::EricksonLopez.Result.ErrorType.Validation)");
+                sb.AppendLine("                .WithSeverity(global::EricksonLopez.Result.ErrorSeverity.Warning)");
+                sb.AppendLine("                .WithInnerErrors(innerErrors)");
+                sb.AppendLine("                .Build();");
+                sb.AppendLine($"            return {resultType}.Failure(error);");
+                sb.AppendLine("        }");
+                sb.AppendLine("    }\n");
+            }
         }
 
         sb.AppendLine("}");
 
         return sb.ToString();
+    }
+
+    private static string GetSafeStructName(string fullTypeName)
+    {
+        var clean = fullTypeName.StartsWith("global::", StringComparison.Ordinal)
+            ? fullTypeName.Substring(8)
+            : fullTypeName;
+        return clean.Replace(".", "_").Replace("+", "_").Replace("<", "_").Replace(">", "_").Replace(",", "_").Replace(":", "_").Replace(" ", "").Replace("[", "_").Replace("]", "_");
     }
 }

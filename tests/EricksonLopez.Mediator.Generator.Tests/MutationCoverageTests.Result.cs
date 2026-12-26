@@ -38,7 +38,7 @@ namespace TestApp
         var diCode = outComp.SyntaxTrees
             .First(t => t.FilePath.Contains("GeneratedMediatorExtensions.g.cs")).ToString();
 
-        diCode.Should().Contain("internal sealed class ResultFactory0 : global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result<global::EricksonLopez.Result.Result<int>>>");
+        diCode.Should().Contain("internal sealed class ResultFactory_EricksonLopez_Result_Result_global__EricksonLopez_Result_Result_int__ : global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result<global::EricksonLopez.Result.Result<int>>>");
         diCode.Should().Contain("public global::EricksonLopez.Result.Result<global::EricksonLopez.Result.Result<int>> CreateFailure(global::EricksonLopez.Result.Error error)");
         diCode.Should().Contain("return global::EricksonLopez.Result.Result<global::EricksonLopez.Result.Result<int>>.Failure(error);");
     }
@@ -72,14 +72,14 @@ namespace TestApp
         var diCode = outComp.SyntaxTrees
             .First(t => t.FilePath.Contains("GeneratedMediatorExtensions.g.cs")).ToString();
 
-        diCode.Should().Contain("services.TryAddSingleton<global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result<string>>, ResultFactory0>();");
-        diCode.Should().Contain("services.TryAddSingleton<global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result<int>>, ResultFactory1>();");
+        diCode.Should().Contain("services.TryAddSingleton<global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result<string>>, ResultFactory_EricksonLopez_Result_Result_string_>();");
+        diCode.Should().Contain("services.TryAddSingleton<global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result<int>>, ResultFactory_EricksonLopez_Result_Result_int_>();");
 
-        diCode.Should().Contain("internal sealed class ResultFactory0 : global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result<string>>");
-        diCode.Should().Contain("internal sealed class ResultFactory1 : global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result<int>>");
+        diCode.Should().Contain("internal sealed class ResultFactory_EricksonLopez_Result_Result_string_ : global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result<string>>");
+        diCode.Should().Contain("internal sealed class ResultFactory_EricksonLopez_Result_Result_int_ : global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result<int>>");
 
         var normalizedDi = diCode.Replace("\r\n", "\n");
-        var expectedFactory = "    internal sealed class ResultFactory0 : global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result<string>>\n    {\n        public global::EricksonLopez.Result.Result<string> CreateFailure(global::EricksonLopez.Result.Error error)\n        {\n            return global::EricksonLopez.Result.Result<string>.Failure(error);\n        }\n    }";
+        var expectedFactory = "    internal sealed class ResultFactory_EricksonLopez_Result_Result_string_ : global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result<string>>\n    {\n        public global::EricksonLopez.Result.Result<string> CreateFailure(global::EricksonLopez.Result.Error error)\n        {\n            return global::EricksonLopez.Result.Result<string>.Failure(error);\n        }\n    }";
         normalizedDi.Should().Contain(expectedFactory);
     }
 
@@ -106,7 +106,7 @@ namespace TestApp
         var diCode = outComp.SyntaxTrees
             .First(t => t.FilePath.Contains("GeneratedMediatorExtensions.g.cs")).ToString();
 
-        Assert.Contains("services.TryAddSingleton<global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result<int>>, ResultFactory0>();", diCode);
+        Assert.Contains("services.TryAddSingleton<global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result<int>>, ResultFactory_EricksonLopez_Result_Result_int_>();", diCode);
     }
 
     [Fact]
@@ -138,7 +138,7 @@ namespace TestApp
             .First(t => t.FilePath.Contains("GeneratedMediatorExtensions.g.cs")).ToString();
 
         var normalizedDiCode = diCode.Replace("\r\n", "\n");
-        var expectedFactory0 = @"    internal sealed class ResultFactory0 : global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result<int>>
+        var expectedFactory0 = @"    internal sealed class ResultFactory_EricksonLopez_Result_Result_int_ : global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result<int>>
     {
         public global::EricksonLopez.Result.Result<int> CreateFailure(global::EricksonLopez.Result.Error error)
         {
@@ -146,7 +146,7 @@ namespace TestApp
         }
     }".Replace("\r\n", "\n");
 
-        var expectedFactory1 = @"    internal sealed class ResultFactory1 : global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result<string>>
+        var expectedFactory1 = @"    internal sealed class ResultFactory_EricksonLopez_Result_Result_string_ : global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result<string>>
     {
         public global::EricksonLopez.Result.Result<string> CreateFailure(global::EricksonLopez.Result.Error error)
         {
@@ -156,8 +156,8 @@ namespace TestApp
 
         normalizedDiCode.Should().Contain(expectedFactory0);
         normalizedDiCode.Should().Contain(expectedFactory1);
-        Assert.Contains("services.TryAddSingleton<global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result<int>>, ResultFactory0>();", diCode);
-        Assert.Contains("services.TryAddSingleton<global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result<string>>, ResultFactory1>();", diCode);
+        Assert.Contains("services.TryAddSingleton<global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result<int>>, ResultFactory_EricksonLopez_Result_Result_int_>();", diCode);
+        Assert.Contains("services.TryAddSingleton<global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result<string>>, ResultFactory_EricksonLopez_Result_Result_string_>();", diCode);
     }
 
     [Fact]

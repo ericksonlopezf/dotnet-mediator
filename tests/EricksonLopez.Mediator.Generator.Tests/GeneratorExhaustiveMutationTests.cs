@@ -28,6 +28,7 @@ public class GeneratorExhaustiveMutationTests
             MetadataReference.CreateFromFile(typeof(System.Runtime.CompilerServices.Unsafe).Assembly.Location),
             MetadataReference.CreateFromFile(typeof(IAsyncEnumerable<>).Assembly.Location),
             MetadataReference.CreateFromFile(typeof(ValueTask<>).Assembly.Location),
+            MetadataReference.CreateFromFile(typeof(EricksonLopez.Mediator.Result.IResultFactory<>).Assembly.Location),
             MetadataReference.CreateFromFile(Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location)!, "System.Runtime.dll"))
         };
 
@@ -831,8 +832,8 @@ public class ResultReqH : ICommandHandler<ResultReq, global::EricksonLopez.Resul
 
         var diSource = driver.GetRunResult().GeneratedTrees.First(t => t.FilePath.EndsWith("GeneratedMediatorExtensions.g.cs")).ToString();
 
-        diSource.Should().Contain("services.TryAddSingleton<global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result>, ResultFactory0>();");
-        diSource.Should().Contain("internal sealed class ResultFactory0 : global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result>");
+        diSource.Should().Contain("services.TryAddSingleton<global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result>, ResultFactory_EricksonLopez_Result_Result>();");
+        diSource.Should().Contain("internal sealed class ResultFactory_EricksonLopez_Result_Result : global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result>");
         diSource.Should().Contain("public global::EricksonLopez.Result.Result CreateFailure(global::EricksonLopez.Result.Error error)");
         diSource.Should().Contain("return global::EricksonLopez.Result.Result.Failure(error);");
     }
@@ -936,8 +937,8 @@ public class AggH2 : INotificationHandler<AggNotif> { public ValueTask Handle(Ag
         dispSource.Should().Contain("await _sp.GetRequiredService<global::SeqH2>().Handle(_n, _ct).ConfigureAwait(false);");
 
         dispSource.Should().Contain("var tasks = new Task[2];");
-        dispSource.Should().Contain("tasks[0] = _sp.GetRequiredService<global::ParH1>().Handle(_n, _ct).AsTask();");
-        dispSource.Should().Contain("tasks[1] = _sp.GetRequiredService<global::ParH2>().Handle(_n, _ct).AsTask();");
+        dispSource.Should().Contain("var handlerInstance = childScope.ServiceProvider.GetRequiredService<global::ParH1>();");
+        dispSource.Should().Contain("var handlerInstance = childScope.ServiceProvider.GetRequiredService<global::ParH2>();");
         dispSource.Should().Contain("await allTasks.ConfigureAwait(false);");
 
         dispSource.Should().Contain("List<Exception> exceptions = null;");

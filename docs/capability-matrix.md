@@ -9,5 +9,5 @@
 | **Reactive Streaming Requests (`IStreamRequest<T>`)** | ✅ Yes (`IAsyncEnumerable`) | ✅ Yes | ❌ No | ❌ No |
 | **Roslyn Compile-Time Diagnostics (`ELM001` - `ELM011`)** | ✅ Yes (11 Rules) | ❌ No | ❌ No | ❌ No |
 | **Struct Continuations (`INext<T>`)** | ✅ Yes | ❌ No (Delegates) | ❌ No (Delegates) | ❌ No |
-| **Polly v8 Resilience Integration** | ✅ Yes (`EricksonLopez.Mediator.Polly`) | ❌ Custom | ❌ Custom | ⚠️ Internal |
+| **Resilience Pipeline Integration** | ✅ Yes (`EricksonLopez.Resilience.Mediator`) | ❌ Custom | ❌ Custom | ⚠️ Internal |
 | **OpenTelemetry Native Tracing** | ✅ Yes (`EricksonLopez.Mediator.OpenTelemetry`) | ❌ Custom | ✅ Yes | ✅ Yes |

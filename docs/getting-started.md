@@ -6,7 +6,7 @@ A step-by-step guide to set up and run your first commands, queries, and notific
 
 ## Prerequisites
 
-- .NET 8.0 SDK or higher
+- .NET 10.0 SDK
 - Visual Studio 2022 / Rider / VS Code with C# extension
 
 ---
@@ -17,15 +17,15 @@ Add the core library and the Roslyn Source Generator to your project:
 
 ```bash
 dotnet add package EricksonLopez.Mediator
-dotnet add package EricksonLopez.Mediator.Generator --version <same> 
+dotnet add package EricksonLopez.Mediator.Generator
 ```
 
 In your .csproj, mark the Generator as an Analyzer:
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="EricksonLopez.Mediator" Version="2.0.0" />
-  <PackageReference Include="EricksonLopez.Mediator.Generator" Version="2.0.0"
+  <PackageReference Include="EricksonLopez.Mediator" />
+  <PackageReference Include="EricksonLopez.Mediator.Generator"
                     OutputItemType="Analyzer"
                     ReferenceOutputAssembly="false" />
 </ItemGroup>
@@ -79,10 +79,12 @@ public sealed class CreateUserCommandHandler : ICommandHandler<CreateUserCommand
 ```csharp
 var mediator = provider.GetRequiredService<IMediator>();
 
-// Option A: Polymorphic dispatch (resolves handler at compile time from type-switch)
+// Option A: Polymorphic dispatch (zero-allocation for reference types)
 var userId = await mediator.Send(new CreateUserCommand("alice", "alice@example.com"));
 
-// Option B: Strongly typed dispatch (no boxing)
+// Option B: Generic strongly typed dispatch (strictly 0 B for value-type struct requests)
+// Note: Calling Send(struct) implicitly boxes to ICommand<TResponse> at the call site.
+// To preserve 0 bytes allocation with struct commands/queries, use SendCommand / SendQuery directly:
 var userId2 = await mediator.SendCommand<CreateUserCommand, string>(
     new CreateUserCommand("bob", "bob@example.com"));
 

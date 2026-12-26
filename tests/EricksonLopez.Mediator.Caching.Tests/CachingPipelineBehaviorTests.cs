@@ -251,4 +251,29 @@ public sealed class CachingPipelineBehaviorTests
         await _cacheProvider.DidNotReceive().GetAsync<string>(Arg.Any<string>(), Arg.Any<CancellationToken>());
         await _cacheProvider.DidNotReceive().RemoveByPrefixAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task Handle_WithTenantCacheContext_FormatsTenantScopedQueryKey()
+    {
+        var tenantContext = Substitute.For<ITenantCacheContext>();
+        tenantContext.TenantId.Returns("tenant-abc");
+
+        var behavior = new CachingPipelineBehavior<TestCacheableQuery, Result<string>>(_cacheProvider, tenantContext);
+        var query = new TestCacheableQuery("123");
+        var next = new TestNextContinuation<Result<string>>(() => ValueTask.FromResult(Result<string>.Success("TENANT_DATA")));
+
+        var expectedKey = TenantCacheKeyFormatter.FormatQueryKey("tenant-abc", typeof(TestCacheableQuery), "query:123");
+        _cacheProvider.GetAsync<Result<string>>(expectedKey, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(Result<Result<string>>.Success(default)));
+
+        var result = await behavior.Handle(query, next, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().Be("TENANT_DATA");
+        await _cacheProvider.Received(1).SetAsync(
+            expectedKey,
+            Arg.Is<Result<string>>(r => r.Value == "TENANT_DATA"),
+            Arg.Any<CacheEntryOptions?>(),
+            Arg.Any<CancellationToken>());
+    }
 }

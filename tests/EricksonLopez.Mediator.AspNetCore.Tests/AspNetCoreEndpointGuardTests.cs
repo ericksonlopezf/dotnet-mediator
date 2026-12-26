@@ -31,13 +31,21 @@ public class AspNetCoreEndpointGuardTests
         act2.Should().Throw<ArgumentNullException>().WithParameterName("pattern");
 
         var act3 = () => nullEndpoints.MapCommand<CreateOrderCommand, OrderCreatedResponse>("/api/orders", "POST");
-        act3.Should().Throw<ArgumentNullException>().WithParameterName("endpoints");
+        act3.Should().Throw<ArgumentNullException>().WithParameterName("endpoints")
+            .Which.StackTrace.Should().NotContain("Microsoft.AspNetCore");
 
         var act4 = () => _dummyBuilder.MapCommand<CreateOrderCommand, OrderCreatedResponse>(null!, "POST");
-        act4.Should().Throw<ArgumentNullException>().WithParameterName("pattern");
+        act4.Should().Throw<ArgumentNullException>().WithParameterName("pattern")
+            .Which.StackTrace.Should().NotContain("Microsoft.AspNetCore");
 
         var act5 = () => _dummyBuilder.MapCommand<CreateOrderCommand, OrderCreatedResponse>("/api/orders", null!);
         act5.Should().Throw<ArgumentNullException>().WithParameterName("httpMethod");
+
+        var act6 = () => nullEndpoints.MapCommand<CreateOrderCommand, OrderCreatedResponse>("/api/orders", null!);
+        act6.Should().Throw<ArgumentNullException>().WithParameterName("endpoints");
+
+        var act7 = () => _dummyBuilder.MapCommand<CreateOrderCommand, OrderCreatedResponse>(null!, null!);
+        act7.Should().Throw<ArgumentNullException>().WithParameterName("pattern");
     }
 
     [Fact]
@@ -45,9 +53,11 @@ public class AspNetCoreEndpointGuardTests
     {
         IEndpointRouteBuilder nullEndpoints = null!;
         var act1 = () => nullEndpoints.MapQuery<GetWeatherQuery, WeatherResponse>("/api/weather");
-        act1.Should().Throw<ArgumentNullException>().WithParameterName("endpoints");
+        act1.Should().Throw<ArgumentNullException>().WithParameterName("endpoints")
+            .Which.StackTrace.Should().NotContain("Microsoft.AspNetCore");
 
         var act2 = () => _dummyBuilder.MapQuery<GetWeatherQuery, WeatherResponse>(null!);
-        act2.Should().Throw<ArgumentNullException>().WithParameterName("pattern");
+        act2.Should().Throw<ArgumentNullException>().WithParameterName("pattern")
+            .Which.StackTrace.Should().NotContain("Microsoft.AspNetCore");
     }
 }

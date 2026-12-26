@@ -10,7 +10,15 @@ namespace EricksonLopez.Mediator.Generator;
 /// Represents an immutable array that provides value-based equality semantics.
 /// </summary>
 /// <remarks>
-/// This struct wraps an underlying array and computes value equality based on sequence elements.
+/// <para>
+/// Wraps an underlying array and computes structural equality based on sequence elements using
+/// <see cref="Microsoft.CodeAnalysis.SymbolEqualityComparer.Default"/> for <see cref="Microsoft.CodeAnalysis.ISymbol"/>
+/// elements or <see cref="EqualityComparer{T}.Default"/> for other types.
+/// </para>
+/// <para>
+/// An uninitialized <see langword="default"/> instance has <see cref="Count"/> equal to <c>0</c>,
+/// yields an empty sequence when enumerated, and throws <see cref="NullReferenceException"/> if indexed.
+/// </para>
 /// </remarks>
 /// <typeparam name="T">The type of elements in the array.</typeparam>
 public readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IReadOnlyList<T>
@@ -44,6 +52,17 @@ public readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IReadO
     private readonly T[]? _array;
 
     /// <summary>
+    /// Gets an empty <see cref="EquatableArray{T}"/>.
+    /// </summary>
+    public static EquatableArray<T> Empty { get; } = new(Array.Empty<T>());
+
+    /// <summary>
+    /// Copies the elements of the <see cref="EquatableArray{T}"/> to a new array.
+    /// </summary>
+    /// <returns>An array containing copies of the elements of the <see cref="EquatableArray{T}"/>.</returns>
+    public T[] ToArray() => _array == null ? Array.Empty<T>() : (T[])_array.Clone();
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="EquatableArray{T}"/> struct with the specified array.
     /// </summary>
     /// <param name="array">The underlying array to wrap.</param>
@@ -56,8 +75,9 @@ public readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IReadO
     /// Gets the element at the specified zero-based index.
     /// </summary>
     /// <param name="index">The zero-based index of the element to retrieve.</param>
-    /// <returns>The element at the specified index.</returns>
-    /// <exception cref="IndexOutOfRangeException"><paramref name="index"/> is less than zero or greater than or equal to <see cref="Count"/></exception>
+    /// <value>The element located at <paramref name="index"/>.</value>
+    /// <exception cref="NullReferenceException">The instance is an uninitialized <see langword="default"/> value.</exception>
+    /// <exception cref="IndexOutOfRangeException"><paramref name="index"/> is less than zero or greater than or equal to <see cref="Count"/>.</exception>
     public T this[int index] => _array![index];
 
     /// <summary>

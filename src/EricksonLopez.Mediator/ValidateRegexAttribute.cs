@@ -10,7 +10,7 @@ namespace EricksonLopez.Mediator;
 public sealed class ValidateRegexAttribute : Attribute
 {
     /// <summary>
-    /// Gets the regular expression pattern used for validation.
+    /// Gets the regular expression pattern for validation.
     /// </summary>
     public string Pattern { get; }
 

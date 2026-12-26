@@ -4,11 +4,15 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using EricksonLopez.Mediator;
+using EricksonLopez.Mediator.FluentValidation;
+using EricksonLopez.Mediator.Result;
+using EricksonLopez.Result;
+using EricksonLopez.Validation;
+using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace EricksonLopez.Mediator.AotTest;
 
-// ─── 1. Commands & Handlers ───────────────────────────────────────────────────
 
 public record PingCommand(string Message) : ICommand<string>;
 
@@ -21,7 +25,6 @@ public class PingCommandHandler : ICommandHandler<PingCommand, string>
     }
 }
 
-// ─── 2. Pipeline Behaviors ────────────────────────────────────────────────────
 
 [UseBehavior(typeof(CommandLoggingBehavior), 1)]
 [UseBehavior(typeof(CommandTimingBehavior), 2)]
@@ -57,7 +60,6 @@ public class PingWithBehaviorsCommandHandler : ICommandHandler<PingWithBehaviors
     }
 }
 
-// ─── 3. Queries & Lifetimes ───────────────────────────────────────────────────
 
 public record GetUserQuery(int Id) : IQuery<string>;
 
@@ -70,7 +72,6 @@ public class GetUserQueryHandler : IQueryHandler<GetUserQuery, string>
     }
 }
 
-// ─── 4. Notifications (Sequential) ───────────────────────────────────────────
 
 [PublishStrategy(PublishStrategy.Sequential)]
 public record OrderPlacedNotification(int OrderId) : INotification;
@@ -95,7 +96,6 @@ public class OrderNotificationHandler2 : INotificationHandler<OrderPlacedNotific
     }
 }
 
-// ─── 5. Notifications (Parallel) ─────────────────────────────────────────────
 
 [PublishStrategy(PublishStrategy.Parallel)]
 public record InventoryUpdatedNotification(string Sku) : INotification;
@@ -120,7 +120,6 @@ public class InventoryNotificationHandler2 : INotificationHandler<InventoryUpdat
     }
 }
 
-// ─── 6. Notification Behaviors ────────────────────────────────────────────────
 
 [UseBehavior(typeof(AuditNotificationBehavior))]
 public record CustomerCreatedNotification(string Email) : INotification;
@@ -146,7 +145,6 @@ public class CustomerCreatedNotificationHandler : INotificationHandler<CustomerC
     }
 }
 
-// ─── 7. Nested Send ──────────────────────────────────────────────────────────
 
 public record OuterCommand(string Payload) : ICommand<string>;
 
@@ -162,7 +160,42 @@ public class OuterCommandHandler : ICommandHandler<OuterCommand, string>
     }
 }
 
-// ─── Program Execution ───────────────────────────────────────────────────────
+
+[UseBehavior(typeof(ValidationPipelineBehavior<ValidatedOrderCommand, Result<string>>))]
+public sealed record ValidatedOrderCommand(string CustomerName) : ICommand<Result<string>>;
+
+public sealed class ValidatedOrderCommandHandler : ICommandHandler<ValidatedOrderCommand, Result<string>>
+{
+    public ValueTask<Result<string>> Handle(ValidatedOrderCommand command, CancellationToken cancellationToken)
+        => new ValueTask<Result<string>>(Result<string>.Success($"Order:{command.CustomerName}"));
+}
+
+public sealed class ValidatedOrderFluentValidator : AbstractValidator<ValidatedOrderCommand>
+{
+    public ValidatedOrderFluentValidator()
+    {
+        RuleFor(x => x.CustomerName).NotEmpty().WithMessage("CustomerName required.");
+    }
+}
+
+public sealed class ValidatedOrderContractValidator : global::EricksonLopez.Validation.IValidator<ValidatedOrderCommand>
+{
+    public ValueTask<global::EricksonLopez.Validation.ValidationResult> ValidateAsync(
+        ValidatedOrderCommand request,
+        CancellationToken cancellationToken = default)
+    {
+        if (request.CustomerName == "BLOCKED")
+        {
+            return new ValueTask<global::EricksonLopez.Validation.ValidationResult>(
+                global::EricksonLopez.Validation.ValidationResult.Failure(
+                    new ValidationFailure("CustomerName", "Customer is blocked.", "ORDER.BLOCKED")));
+        }
+
+        return new ValueTask<global::EricksonLopez.Validation.ValidationResult>(
+            global::EricksonLopez.Validation.ValidationResult.Success);
+    }
+}
+
 
 class Program
 {
@@ -172,6 +205,9 @@ class Program
 
         var services = new ServiceCollection();
         services.AddEricksonLopezMediator();
+        services.AddMediatorFluentValidation();
+        services.AddMediatorFluentValidationValidator<ValidatedOrderFluentValidator, ValidatedOrderCommand>();
+        services.AddMediatorValidationValidator<ValidatedOrderContractValidator, ValidatedOrderCommand>();
         var provider = services.BuildServiceProvider();
 
         using var scope = provider.CreateScope();
@@ -229,6 +265,41 @@ class Program
         var r7 = await mediator.Send(new OuterCommand("NestedTest"));
         if (r7 != "Outer[Pong: NestedTest]") { Console.WriteLine($"FAIL: r7 was {r7}"); return 1; }
         Console.WriteLine("[PASS] 7. Nested Send via ISender");
+
+        // Test 8: Zero-Reflection Unified Validation & FluentValidation (ADR-048)
+        var r8Valid = await mediator.Send(new ValidatedOrderCommand("Acme"));
+        if (!r8Valid.IsSuccess || r8Valid.Value != "Order:Acme")
+        {
+            Console.WriteLine($"FAIL: r8Valid failed unexpectedly.");
+            return 1;
+        }
+        var r8Invalid = await mediator.Send(new ValidatedOrderCommand(""));
+        if (!r8Invalid.IsFailure)
+        {
+            Console.WriteLine($"FAIL: r8Invalid should have returned Result failure.");
+            return 1;
+        }
+        var r8Blocked = await mediator.Send(new ValidatedOrderCommand("BLOCKED"));
+        if (!r8Blocked.IsFailure)
+        {
+            Console.WriteLine($"FAIL: r8Blocked should have returned Result failure from contract validator.");
+            return 1;
+        }
+        Console.WriteLine("[PASS] 8. Unified Validation + Zero-Reflection FluentValidation (ADR-048)");
+
+        // Test 9: InputSafetyScanner & InputSafetyPipelineBehavior under Native AOT
+        if (InputSafetyScanner.TryFindUnsafeInput(new ValidatedOrderCommand("SafeCustomer"), out _))
+        {
+            Console.WriteLine("FAIL: InputSafetyScanner flagged safe command.");
+            return 1;
+        }
+        if (!InputSafetyScanner.TryFindUnsafeInput(new ValidatedOrderCommand("<script>alert(1)</script>"), out var safetyError) ||
+            safetyError.Code != "Input.UnsafeMarkup")
+        {
+            Console.WriteLine("FAIL: InputSafetyScanner did not detect unsafe markup.");
+            return 1;
+        }
+        Console.WriteLine("[PASS] 9. InputSafetyScanner Native AOT Trimming Coverage");
 
         Console.WriteLine("\n✅ ALL NATIVE AOT SCENARIOS VERIFIED SUCCESSFULLY!");
         return 0;

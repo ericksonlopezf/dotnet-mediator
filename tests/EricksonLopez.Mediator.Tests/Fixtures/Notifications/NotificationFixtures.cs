@@ -6,7 +6,6 @@ using EricksonLopez.Mediator;
 
 namespace EricksonLopez.Mediator.Tests.Fixtures;
 
-// ─── Sequential Notifications ──────────────────────────────────────────────────
 
 public class MyNotification : INotification { }
 
@@ -49,7 +48,6 @@ public class PreCancelledNotificationHandler : INotificationHandler<PreCancelled
 }
 
 
-// ─── Parallel Notifications ────────────────────────────────────────────────────
 
 [PublishStrategy(PublishStrategy.Parallel)]
 public class ParallelNotification : INotification { }
@@ -78,7 +76,6 @@ public class ParallelNotificationHandler2 : INotificationHandler<ParallelNotific
     }
 }
 
-// ─── Aggregated Exception Notifications ────────────────────────────────────────
 
 [PublishStrategy(PublishStrategy.SequentialAggregateExceptions)]
 public class AggregatedNotification : INotification { }

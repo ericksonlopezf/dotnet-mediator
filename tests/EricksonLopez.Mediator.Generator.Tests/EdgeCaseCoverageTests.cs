@@ -201,7 +201,8 @@ namespace TestApp
         Assert.Contains("internal readonly struct TestApp_MyEventNotificationNext", dispatcherCode);
         Assert.Contains("internal readonly struct TestApp_MyEventBehavior0Next", dispatcherCode);
         Assert.Contains("var tasks = new Task[1];", dispatcherCode);
-        Assert.Contains("tasks[0] = _sp.GetRequiredService<global::TestApp.Handler1>().Handle(_n, _ct).AsTask();", dispatcherCode);
+        Assert.Contains("await using var childScope = scopeFactory.CreateAsyncScope();", dispatcherCode);
+        Assert.Contains("var handlerInstance = childScope.ServiceProvider.GetRequiredService<global::TestApp.Handler1>();", dispatcherCode);
         Assert.Contains("await allTasks.ConfigureAwait(false);", dispatcherCode);
     }
 

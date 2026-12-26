@@ -8,7 +8,6 @@ using EricksonLopez.Mediator;
 
 namespace EricksonLopez.Mediator.Tests.Fixtures;
 
-// ─── Static Commands & Queries ───────────────────────────────────────────────
 
 public record StaticPingCommand(string Message) : ICommand<string>;
 
@@ -26,7 +25,6 @@ public class StaticGetQueryHandler : IQueryHandler<StaticGetQuery, int>
         => ValueTask.FromResult(query.Id * 10);
 }
 
-// ─── Static Notifications ───────────────────────────────────────────────────
 
 public record StaticNotification(string EventName) : INotification;
 
@@ -53,7 +51,6 @@ public class StaticCancellableNotificationHandler : INotificationHandler<StaticN
     }
 }
 
-// ─── Non-Conforming Handlers for Edge-Case Testing ──────────────────────────
 
 public class WrongReturnTypeCommandHandler
 {
@@ -65,7 +62,6 @@ public class WrongReturnTypeQueryHandler
     public string Handle(StaticGetQuery query, CancellationToken cancellationToken) => "Wrong";
 }
 
-// ─── Static Mediator Test Helper ────────────────────────────────────────────
 
 /// <summary>
 /// Internal test helper for StaticMediator testing.

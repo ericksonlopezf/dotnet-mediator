@@ -165,64 +165,70 @@ namespace TestApp
         Assert.True(result.Success, "Compilation failed: " + string.Join("\n", result.Diagnostics));
 
         ms.Seek(0, SeekOrigin.Begin);
-        var assembly = Assembly.Load(ms.ToArray());
-
-        var services = new ServiceCollection();
-
-        // Call AddEricksonLopezMediator extension method
-        var extType = assembly.GetType("Microsoft.Extensions.DependencyInjection.GeneratedMediatorExtensions")!;
-        var addMediatorMethod = extType.GetMethod("AddEricksonLopezMediator")!;
-        addMediatorMethod.Invoke(null, new object[] { services, ServiceLifetime.Scoped });
-
-        var provider = services.BuildServiceProvider();
-        var mediator = provider.GetRequiredService<IMediator>();
-
-        // 1. Test Command (with behavior)
-        var cmdType = assembly.GetType("TestApp.MyCommand")!;
-        var cmd = (ICommand<int>)Activator.CreateInstance(cmdType)!;
-        cmdType.GetField("Value")!.SetValue(cmd, 5);
-        var cmdResult = await mediator.Send(cmd);
-        Assert.Equal(13, cmdResult); // (5+1)*2 + 1 = 13
-
-        // 2. Test Query (without behavior)
-        var qryType = assembly.GetType("TestApp.MyQuery")!;
-        var qry = (IQuery<int>)Activator.CreateInstance(qryType)!;
-        qryType.GetField("Value")!.SetValue(qry, 5);
-        var qryResult = await mediator.Send(qry);
-        Assert.Equal(15, qryResult); // 5 * 3
-
-        // 3. Test Sequential Notification
-        var evtType = assembly.GetType("TestApp.MyEvent")!;
-        var evt = (INotification)Activator.CreateInstance(evtType)!;
-        await mediator.Publish((dynamic)evt);
-        Assert.Equal(10, evtType.GetField("Count")!.GetValue(evt));
-
-        // 4. Test Parallel Notification
-        var pEvtType = assembly.GetType("TestApp.MyParallelEvent")!;
-        var pEvt = (INotification)Activator.CreateInstance(pEvtType)!;
-        await mediator.Publish((dynamic)pEvt);
-        Assert.Equal(30, pEvtType.GetField("Count")!.GetValue(pEvt));
-
-        // 5. Test Notification Pipeline Behavior
-        var plEvtType = assembly.GetType("TestApp.MyPipelineEvent")!;
-        var plEvt = (INotification)Activator.CreateInstance(plEvtType)!;
-        await mediator.Publish((dynamic)plEvt);
-        Assert.Equal(14, plEvtType.GetField("Count")!.GetValue(plEvt));
-
-        // 5. Test Stream Request
-        var strType = assembly.GetType("TestApp.MyStreamRequest")!;
-        var str = (IStreamRequest<int>)Activator.CreateInstance(strType)!;
-        strType.GetField("Value")!.SetValue(str, 5);
-        var stream = (IAsyncEnumerable<int>)mediator.CreateStream((dynamic)str);
-
-        var list = new List<int>();
-        await foreach (var item in stream)
+        var assembly = RoslynTestHelper.LoadCollectibleAssembly(ms.ToArray(), out var alc);
+        try
         {
-            list.Add(item);
+            var services = new ServiceCollection();
+
+            // Call AddEricksonLopezMediator extension method
+            var extType = assembly.GetType("Microsoft.Extensions.DependencyInjection.GeneratedMediatorExtensions")!;
+            var addMediatorMethod = extType.GetMethod("AddEricksonLopezMediator")!;
+            addMediatorMethod.Invoke(null, new object[] { services, ServiceLifetime.Scoped });
+
+            var provider = services.BuildServiceProvider();
+            var mediator = provider.GetRequiredService<IMediator>();
+
+            // 1. Test Command (with behavior)
+            var cmdType = assembly.GetType("TestApp.MyCommand")!;
+            var cmd = (ICommand<int>)Activator.CreateInstance(cmdType)!;
+            cmdType.GetField("Value")!.SetValue(cmd, 5);
+            var cmdResult = await mediator.Send(cmd);
+            Assert.Equal(13, cmdResult); // (5+1)*2 + 1 = 13
+
+            // 2. Test Query (without behavior)
+            var qryType = assembly.GetType("TestApp.MyQuery")!;
+            var qry = (IQuery<int>)Activator.CreateInstance(qryType)!;
+            qryType.GetField("Value")!.SetValue(qry, 5);
+            var qryResult = await mediator.Send(qry);
+            Assert.Equal(15, qryResult); // 5 * 3
+
+            // 3. Test Sequential Notification
+            var evtType = assembly.GetType("TestApp.MyEvent")!;
+            var evt = (INotification)Activator.CreateInstance(evtType)!;
+            await mediator.Publish((dynamic)evt);
+            Assert.Equal(10, evtType.GetField("Count")!.GetValue(evt));
+
+            // 4. Test Parallel Notification
+            var pEvtType = assembly.GetType("TestApp.MyParallelEvent")!;
+            var pEvt = (INotification)Activator.CreateInstance(pEvtType)!;
+            await mediator.Publish((dynamic)pEvt);
+            Assert.Equal(30, pEvtType.GetField("Count")!.GetValue(pEvt));
+
+            // 5. Test Notification Pipeline Behavior
+            var plEvtType = assembly.GetType("TestApp.MyPipelineEvent")!;
+            var plEvt = (INotification)Activator.CreateInstance(plEvtType)!;
+            await mediator.Publish((dynamic)plEvt);
+            Assert.Equal(14, plEvtType.GetField("Count")!.GetValue(plEvt));
+
+            // 5. Test Stream Request
+            var strType = assembly.GetType("TestApp.MyStreamRequest")!;
+            var str = (IStreamRequest<int>)Activator.CreateInstance(strType)!;
+            strType.GetField("Value")!.SetValue(str, 5);
+            var stream = (IAsyncEnumerable<int>)mediator.CreateStream((dynamic)str);
+
+            var list = new List<int>();
+            await foreach (var item in stream)
+            {
+                list.Add(item);
+            }
+            Assert.Equal(2, list.Count);
+            Assert.Equal(5, list[0]);
+            Assert.Equal(10, list[1]);
         }
-        Assert.Equal(2, list.Count);
-        Assert.Equal(5, list[0]);
-        Assert.Equal(10, list[1]);
+        finally
+        {
+            alc.Unload();
+        }
     }
 }
 

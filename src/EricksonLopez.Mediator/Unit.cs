@@ -8,7 +8,7 @@ namespace EricksonLopez.Mediator;
 /// </summary>
 public readonly struct Unit : IEquatable<Unit>, IComparable<Unit>, IComparable
 {
-    private static readonly Unit _value = default;
+    private static readonly Unit _value;
 
     /// <summary>
     /// Gets the single <see cref="Unit"/> value.

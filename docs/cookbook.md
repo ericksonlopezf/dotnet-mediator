@@ -20,7 +20,9 @@ Exhaustive collection of architectural recipes and integration patterns for the 
 12. [Kubernetes Health Probes with MediatorHealthCheck](#recipe-12-kubernetes-health-probes-with-mediatorhealthcheck)
 13. [Gradual Migration from MediatR (IRequest and Unit)](#recipe-13-gradual-migration-from-mediatr-irequest-and-unit)
 14. [Isolated Pipeline Behavior Testing with DelegateNext](#recipe-14-isolated-pipeline-behavior-testing-with-delegatenext)
-15. [Polly v8 Resilience and Architectural Transition](#recipe-15-polly-v8-resilience-and-architectural-transition)
+15. [Vendor-Neutral Validation and Input Safety Guardrails](#recipe-15-vendor-neutral-validation-and-input-safety-guardrails)
+16. [Fail-Safe Multi-Company Cache Invalidation](#recipe-16-fail-safe-multi-company-cache-invalidation)
+17. [Recursion Depth Protection and Pipeline Parity Verification](#recipe-17-recursion-depth-protection-and-pipeline-parity-verification)
 
 ---
 
@@ -223,9 +225,14 @@ Register `AddMediatorOpenTelemetry()` during host startup and configure exporter
 
 ### Complete Code
 ```csharp
+using EricksonLopez.Mediator;
 using EricksonLopez.Mediator.OpenTelemetry;
 using Microsoft.Extensions.DependencyInjection;
 
+// 1. Declare global behavior in Program.cs or a dedicated assembly attribute file
+[assembly: UseGlobalBehavior(typeof(OpenTelemetryBehavior<,>), order: 0)]
+
+// 2. Configure options and transient behaviors in Program.cs
 services.AddMediatorOpenTelemetry(options =>
 {
     options.ActivitySourceName = "EnterpriseService.Mediator";
@@ -303,9 +310,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using EricksonLopez.Mediator;
 
-[PublishStrategy(PublishStrategy.SequentialAggregateExceptions)]
-public sealed record SecurityBreachDetectedEvent(string IpAddress) : INotification;
-
 // Caller invocation
 try
 {
@@ -318,6 +322,9 @@ catch (NotificationHandlerAggregateException aggEx)
         Console.WriteLine($"Subscriber error: {error.Message}");
     }
 }
+
+[PublishStrategy(PublishStrategy.SequentialAggregateExceptions)]
+public sealed record SecurityBreachDetectedEvent(string IpAddress) : INotification;
 ```
 
 ### Explanation
@@ -364,7 +371,7 @@ app.Run();
 `MapCommand` and `MapQuery` register Minimal API endpoints that resolve `ISender` from the request HTTP scope, invoke `SendCommand` or `SendQuery`, and automatically return `Results.Ok(response)`.
 
 ### Best Practices
-- Keep command and query contracts flat to enable seamless automatic model binding in ASP.NET Core.
+- Keep command and query contracts flat for automatic model binding in ASP.NET Core.
 
 ### Common Pitfalls
 - Configuring route parameters whose names do not match the corresponding property names on the request record.
@@ -381,11 +388,18 @@ Implement `IStreamRequest<TResponse>` and consume via `ISender.CreateStream`.
 
 ### Complete Code
 ```csharp
+using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using EricksonLopez.Mediator;
+
+// Consumer loop
+await foreach (var reading in sender.CreateStream(new StreamTelemetryQuery("SENSOR-01"), cancellationToken))
+{
+    Console.WriteLine($"Reading received: {reading}");
+}
 
 public sealed record StreamTelemetryQuery(string SensorId) : IStreamRequest<double>;
 
@@ -401,12 +415,6 @@ public sealed class StreamTelemetryHandler : IStreamRequestHandler<StreamTelemet
             yield return 20.0 + (i * 0.1);
         }
     }
-}
-
-// Consumer loop
-await foreach (var reading in sender.CreateStream(new StreamTelemetryQuery("SENSOR-01"), cancellationToken))
-{
-    Console.WriteLine($"Reading received: {reading}");
 }
 ```
 
@@ -634,42 +642,157 @@ public class PerformanceBehaviorTests
 
 ---
 
-## Recipe 15: Polly v8 Resilience and Architectural Transition
+## Recipe 15: Vendor-Neutral Validation and Input Safety Guardrails
 
 ### Problem
-Protect commands interacting with unstable external services using retry policies, while adhering to the Clean Architecture guidelines documented in ADR-036.
+Enforce application-layer validation and block control-character or HTML/script payloads before handler execution in a Native AOT service without coupling domain/application contracts to third-party validation libraries.
 
 ### Solution
-Apply `[UseResiliencePipeline]` with `PollyResilienceBehavior` in legacy projects while planning the architectural transition to `EricksonLopez.Resilience.Mediator`.
+Implement `EricksonLopez.Validation.IValidator<TRequest>`, register it with `AddMediatorValidationValidator<TValidator, TRequest>()` and `AddMediatorValidationFailureFactory<TValue>()`, and guard requests with `InputSafetyPipelineBehavior<TRequest, TResponse>`.
 
 ### Complete Code
 ```csharp
 using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using EricksonLopez.Mediator;
-using EricksonLopez.Mediator.Polly;
+using EricksonLopez.Mediator.FluentValidation;
+using EricksonLopez.Mediator.Result;
+using EricksonLopez.Result;
+using EricksonLopez.Validation;
 using Microsoft.Extensions.DependencyInjection;
-using Polly;
 
-#pragma warning disable CS0618
-services.AddMediatorDefaultResiliencePipeline(builder =>
+public sealed record CreateCustomerCommand(string Name, string Notes) : ICommand<Result<Guid>>;
+
+public sealed class CreateCustomerContractValidator : EricksonLopez.Validation.IValidator<CreateCustomerCommand>
 {
-    builder.AddRetry(new Polly.Retry.RetryStrategyOptions
+    public ValueTask<EricksonLopez.Validation.ValidationResult> ValidateAsync(
+        CreateCustomerCommand request,
+        CancellationToken cancellationToken = default)
     {
-        MaxRetryAttempts = 3,
-        Delay = TimeSpan.FromMilliseconds(100)
-    });
-});
+        if (string.IsNullOrWhiteSpace(request.Name))
+        {
+            return ValueTask.FromResult(EricksonLopez.Validation.ValidationResult.Failure(
+                new ValidationFailure(nameof(request.Name), "Name is required.", "Customer.NameRequired")));
+        }
 
-[UseResiliencePipeline("Default")]
-public sealed record SyncCustomerDataCommand(string CustomerId) : ICommand<bool>;
-#pragma warning restore CS0618
+        return ValueTask.FromResult(EricksonLopez.Validation.ValidationResult.Success);
+    }
+}
+
+public static class ValidationBootstrap
+{
+    public static void Configure(IServiceCollection services)
+    {
+        services.AddEricksonLopezMediator();
+        services.AddMediatorValidationValidator<CreateCustomerContractValidator, CreateCustomerCommand>();
+        services.AddMediatorValidationFailureFactory<Guid>();
+        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(InputSafetyPipelineBehavior<,>));
+    }
+}
 ```
 
 ### Explanation
-`PollyResilienceBehavior` resolves the named Polly v8 pipeline and wraps handler execution. Per ADR-036, this direct dependency in the application layer is deprecated in favor of the decoupled architecture in `EricksonLopez.Resilience.Mediator`.
+`ValidationPipelineBehavior<TRequest, TResponse>` executes both `EricksonLopez.Validation.IValidator<TRequest>` and any registered FluentValidation validators sequentially, short-circuiting through `IValidationFailureFactory<TResponse>` without reflection. `InputSafetyPipelineBehavior<TRequest, TResponse>` delegates to `InputSafetyScanner.TryFindUnsafeInput` to reject C0 control characters and unsafe markup via `IResultFactory<TResponse>`.
 
 ### Best Practices
-- In new architectures, isolate resilience strategies within the infrastructure layer.
+- Use `EricksonLopez.Validation.IValidator<TRequest>` in application contracts that must stay independent of FluentValidation.
+- Register `InputSafetyPipelineBehavior<,>` as an outer global behavior so unsafe strings never reach handlers or persistence.
 
 ### Common Pitfalls
-- Coupling heavy external third-party resilience libraries directly into domain contracts rather than using assembly-configured interceptors.
+- Forgetting to register `AddMediatorValidationFailureFactory<TValue>()` (or `AddEricksonLopezMediator()`) when returning `Result<TValue>`, causing `ValidationPipelineBehavior` to fall back to throwing `ValidationException`.
+
+---
+
+## Recipe 16: Fail-Safe Multi-Company Cache Invalidation
+
+### Problem
+Evict cached query scopes across multi-tenant, multi-company boundaries after a successful write command without failing the already-committed command if the distributed cache is temporarily unreachable.
+
+### Solution
+Implement `ITenantCompanyCacheContext` and `IInvalidatesQueryCache`, register `AddMediatorCacheInvalidation()`, and isolate keys with `TenantCompanyCacheKeyFormatter`.
+
+### Complete Code
+```csharp
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using EricksonLopez.Mediator;
+using EricksonLopez.Mediator.Caching;
+using EricksonLopez.Result;
+using Microsoft.Extensions.DependencyInjection;
+
+public sealed record UpdateCatalogItemCommand(string ItemId) : ICommand<Result<bool>>, IInvalidatesQueryCache
+{
+    public IReadOnlyList<string> InvalidatedScopes => new[] { "query" };
+    public bool InvalidateAllCompanyQueries => false;
+}
+
+public sealed class UpdateCatalogItemHandler : ICommandHandler<UpdateCatalogItemCommand, Result<bool>>
+{
+    public ValueTask<Result<bool>> Handle(UpdateCatalogItemCommand command, CancellationToken cancellationToken)
+        => ValueTask.FromResult(Result<bool>.Success(true));
+}
+
+public static class CachingSetup
+{
+    public static void Configure(IServiceCollection services)
+    {
+        services.AddEricksonLopezMediator();
+        services.AddMediatorCaching();
+        services.AddMediatorCacheInvalidation();
+    }
+}
+```
+
+### Explanation
+`CacheInvalidationPipelineBehavior<TRequest, TResponse>` runs after `await next.InvokeAsync()`, inspects `IResultOutcome` without boxing, formats deterministic tenant/company prefixes via `TenantCompanyCacheKeyFormatter.FormatPrefix`, and wraps `RemoveByPrefixAsync` in a fail-safe `try/catch` boundary.
+
+### Best Practices
+- Implement `ITenantCompanyCacheContext` per request scope so `TenantCompanyCacheKeyFormatter` fails closed if `TenantId` or `CompanyId` is missing or `Guid.Empty`.
+
+### Common Pitfalls
+- Putting `tenant:{otherId}:` prefixes in `CachePrefix`, which `TenantCacheKeyFormatter.ScopeKey` and `TenantCompanyCacheKeyFormatter.FormatPrefix` reject with `InvalidOperationException`.
+
+---
+
+## Recipe 17: Recursion Depth Protection and Pipeline Parity Verification
+
+### Problem
+Prevent runaway recursive mediator dispatches from exhausting the native thread stack and guarantee at startup/test time that DI-registered open-generic behaviors match `[assembly: UseGlobalBehavior]` declarations.
+
+### Solution
+Configure `MaxRecursionDepthBehavior<TRequest, TResponse>` globally and validate DI/attribute parity using `MediatorPipelineParityVerifier.AssertParity`.
+
+### Complete Code
+```csharp
+using System;
+using System.Reflection;
+using EricksonLopez.Mediator;
+using EricksonLopez.Mediator.Behaviors;
+using EricksonLopez.Mediator.Testing;
+using Microsoft.Extensions.DependencyInjection;
+
+[assembly: UseGlobalBehavior(typeof(MaxRecursionDepthBehavior<,>), order: -100)]
+
+public static class PipelineGovernance
+{
+    public static void Verify(Assembly appAssembly, IServiceCollection services)
+    {
+        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(MaxRecursionDepthBehavior<,>));
+
+        Type[] expectedOrder = [typeof(MaxRecursionDepthBehavior<,>)];
+        MediatorPipelineParityVerifier.AssertParity(appAssembly, services, expectedOrder);
+    }
+}
+```
+
+### Explanation
+`MaxRecursionDepthBehavior` increments `MediatorRecursionContext` (`AsyncLocal<int>`) on entry, throws `MediatorRecursionException` (`ELM014`) if `CurrentDepth >= MaxDepth` (default `64`), and decrements in `finally`. `MediatorPipelineParityVerifier.AssertParity` fails fast with `FakeAssertionException` if any DI behavior lacks `[UseGlobalBehavior]` or has duplicate `Order` indices.
+
+### Best Practices
+- Run `MediatorPipelineParityVerifier.AssertParity` inside your architecture fitness test suite to enforce zero silent pipeline bypass (`ELM014`).
+
+### Common Pitfalls
+- Registering two `[UseGlobalBehavior]` attributes with the same `Order` value, which produces non-deterministic pipeline ordering (`ELM008`) and fails `AssertParity`.

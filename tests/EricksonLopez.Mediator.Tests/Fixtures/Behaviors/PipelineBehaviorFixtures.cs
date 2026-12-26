@@ -6,14 +6,12 @@ using EricksonLopez.Mediator;
 
 namespace EricksonLopez.Mediator.Tests.Fixtures;
 
-// ─── Pipeline Logs ─────────────────────────────────────────────────────────────
 
 public class OrderLog
 {
     public List<int> Log { get; } = new();
 }
 
-// ─── Ordered Pipeline Behaviors ────────────────────────────────────────────────
 
 public class Behavior1 : IPipelineBehavior<OrderedCommand, int>
 {
@@ -57,7 +55,6 @@ public class SingleOrderBehavior : IPipelineBehavior<SingleBehaviorCommand, int>
     }
 }
 
-// ─── Cancellation Behaviors ───────────────────────────────────────────────────
 
 public class CancelBehaviorForCancelCommandWithBehavior : IPipelineBehavior<CancelCommandWithBehavior, string>
 {
@@ -72,7 +69,6 @@ public class CancelBehaviorForCancelCommandWithBehavior : IPipelineBehavior<Canc
     }
 }
 
-// ─── Tracked Isolation Behaviors ───────────────────────────────────────────────
 
 public class TrackedBehavior : IPipelineBehavior<CommandWithBehavior, string>
 {
@@ -87,7 +83,6 @@ public class TrackedBehavior : IPipelineBehavior<CommandWithBehavior, string>
     }
 }
 
-// ─── 5-Level Deep Pipeline Behaviors ──────────────────────────────────────────
 
 public class B1 : IPipelineBehavior<FiveBehaviorCommand, int>
 {

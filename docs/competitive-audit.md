@@ -8,4 +8,4 @@
 | **Pipeline Delegate** | `RequestHandlerDelegate<TResponse>` allocating heap closures. | Struct `INext<TResponse>` with zero heap allocation. |
 | **Return Types** | Mandatory `Task<TResponse>` causing task object allocations. | Native `ValueTask<TResponse>` eliminating allocations on synchronous paths. |
 | **Type Safety** | Generic `IRequest<T>` conflating reads and writes. | Strict separation: `ICommand<T>` vs `IQuery<T>`. |
-| **Error Handling** | Relies on throwing and catching exceptions through the pipeline. | Seamless integration with functional `Result<T>` via `IResultFactory<T>`. |
+| **Error Handling** | Relies on throwing and catching exceptions through the pipeline. | Direct integration with functional `Result<T>` via `IResultFactory<T>`. |

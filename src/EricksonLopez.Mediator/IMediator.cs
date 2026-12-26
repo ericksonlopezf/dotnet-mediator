@@ -9,7 +9,7 @@ namespace EricksonLopez.Mediator;
 /// Defines a mediator that combines message dispatching and notification publishing capabilities.
 /// </summary>
 /// <remarks>
-/// This interface unifies <see cref="ISender"/> and <see cref="IPublisher"/> into a single contract.
+/// Unifies <see cref="ISender"/> and <see cref="IPublisher"/> into a single contract.
 /// </remarks>
 public interface IMediator : ISender, IPublisher
 {

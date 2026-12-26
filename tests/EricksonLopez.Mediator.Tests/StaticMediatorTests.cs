@@ -252,9 +252,7 @@ public class StaticMediatorTests
         await allTasks; // propagate any exceptions
     }
 
-    // ────────────────────────────────────────────────────────────────────────────────
     // REGRESSION TESTS for CONC-001, CONC-002, CONC-003 audit fixes
-    // ────────────────────────────────────────────────────────────────────────────────
 
     /// <summary>
     /// CONC-001: Notification handlers must execute in FIFO registration order.
@@ -340,9 +338,7 @@ public class StaticMediatorTests
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────────
-// Test helpers for regression tests added during MEGA-AUDIT
-// ─────────────────────────────────────────────────────────────────────────────────
+// Test helpers for static mediator regression tests
 // IMPORTANT: These helpers must NOT implement ICommandHandler<StaticPingCommand,string>
 // or IQueryHandler<StaticGetQuery,int> directly — that would register a second handler
 // for those types, causing ELM002/ELM003 (duplicate handler) from the source generator.

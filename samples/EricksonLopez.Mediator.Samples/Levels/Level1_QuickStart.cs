@@ -33,7 +33,7 @@ public static class Demo
     /// <summary>
     /// Runs the quickstart demonstration.
     /// </summary>
-    /// <param name="mediator">The mediator instance used for dispatching messages.</param>
+    /// <param name="mediator">The mediator instance for dispatching messages.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
     public static async Task RunAsync(IMediator mediator)
     {
@@ -54,4 +54,19 @@ public static class Demo
         Console.WriteLine($"   -> Result received: {result2}");
         Console.WriteLine("--------------------------------------------------------------------------------\n");
     }
+}
+
+/// <summary>
+/// <see cref="ILevel"/> adapter for Level 01.
+/// </summary>
+public sealed class Level01(IMediator mediator) : ILevel
+{
+    /// <inheritdoc/>
+    public int LevelNumber => 1;
+
+    /// <inheritdoc/>
+    public string Title => "Quick Start (CQRS Dispatch & DI)";
+
+    /// <inheritdoc/>
+    public Task RunAsync() => Demo.RunAsync(mediator);
 }

@@ -22,7 +22,16 @@ public sealed class MediatorHealthCheck : IHealthCheck
         _sender = sender;
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// Evaluates whether an <see cref="ISender"/> registration is available in the dependency injection container.
+    /// </summary>
+    /// <param name="context">The health check execution context.</param>
+    /// <param name="cancellationToken">A cancellation token accepted to satisfy the contract; not observed by this synchronous check.</param>
+    /// <returns>
+    /// A completed <see cref="Task{TResult}"/> containing <see cref="HealthCheckResult.Healthy"/> when
+    /// <see cref="ISender"/> is registered, or <see cref="HealthCheckRegistration.FailureStatus"/>
+    /// (defaulting to <see cref="HealthStatus.Degraded"/>) when absent.
+    /// </returns>
     public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
     {
         if (_sender is null)

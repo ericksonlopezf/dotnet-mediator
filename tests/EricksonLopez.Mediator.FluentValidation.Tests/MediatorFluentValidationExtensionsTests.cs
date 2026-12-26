@@ -78,7 +78,7 @@ public sealed class MediatorFluentValidationExtensionsTests
         var services = new ServiceCollection();
 
         // Act — NOTE: Correct method name is AddMediatorFluentValidationValidator (not AddMediatorValidator)
-        // This test was previously broken due to wrong method name. Fixed in MEGA-AUDIT.
+        // This test was previously broken due to wrong method name.
         services.AddMediatorFluentValidationValidator<TestFluentValidator, TestFluentRequest>();
         using var sp = services.BuildServiceProvider();
 

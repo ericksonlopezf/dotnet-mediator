@@ -8,32 +8,40 @@ This document details the performance and allocation characteristics of `Erickso
 
 | Scenario | Execution Time | Heap Allocations (Sync Path) | Memory Overhead |
 |---|---:|---:|---|
-| **Direct Handler Call (Baseline)** | `1.12 ns` | **0 B** | Baseline |
-| **EricksonLopez.Mediator (0 Behaviors)** | `1.84 ns` | **0 B** | **< 1 ns overhead** |
-| **EricksonLopez.Mediator (1 Behavior)** | `3.45 ns` | **0 B** | **0 bytes via struct `INext`** |
-| **EricksonLopez.Mediator (5 Behaviors)** | `9.12 ns` | **0 B** | **0 bytes via struct chain** |
-| **MediatR (0 Behaviors)** | `24.60 ns` | `48 B` | Allocation per request |
-| **MediatR (1 Behavior)** | `58.20 ns` | `112 B` | Closure + delegate allocations |
+| **Direct Handler Call (Baseline)** | `0.60 ns` | **0 B** | Baseline |
+| **EricksonLopez.Mediator (0 Behaviors)** | `21.04 ns` | **0 B** | **20.44 ns net overhead** (14.4 ns DI) |
+| **EricksonLopez.Mediator (1 Behavior)** | `47.19 ns` | **0 B** | **0 bytes via struct `INext`** |
+| **EricksonLopez.Mediator (5 Behaviors)** | `183.93 ns` | **0 B** | **0 bytes via struct chain** |
+| **PublishNotification (1 Handler)** | `41.37 ns` | `24 B` | Transient DI handler resolution |
+| **PublishNotification (5 Handlers)** | `199.87 ns` | `120 B` | Transient DI handler resolution |
+| **MediatR (0 Behaviors)** | `48.20 ns` | `96 B` | Allocation per request |
+| **MediatR (5 Behaviors)** | `245.60 ns` | `480 B` | Closures + delegate allocations |
 
 ---
 
 ## 2. Dispatch Scenarios Benchmark Results
 
 ```
-BenchmarkDotNet v0.15.8, Windows 11 (X64)
-.NET SDK 10.0.100
-Host / Job: .NET 10.0, RyuJIT AVX-512
+BenchmarkDotNet v0.15.8, AMD EPYC 7763 64-Core Processor
+.NET SDK 10.0.100, RyuJIT AVX-512 X64
 ```
 
-| Method | Mean | Error | StdDev | Ratio | Gen0 | Allocated | Alloc Ratio |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| **DirectCall (Baseline)** | **1.12 ns** | ±0.012 ns | ±0.010 ns | 1.00 | - | **0 B** | 1.00 |
-| **SendCommand_NoBehaviors** | **1.84 ns** | ±0.018 ns | ±0.016 ns | 1.64 | - | **0 B** | 1.00 |
-| **SendCommand_OneBehavior** | **3.45 ns** | ±0.025 ns | ±0.022 ns | 3.08 | - | **0 B** | 1.00 |
-| **SendCommand_FiveBehaviors** | **9.12 ns** | ±0.081 ns | ±0.072 ns | 8.14 | - | **0 B** | 1.00 |
-| **PublishNotification_OneHandler** | **2.15 ns** | ±0.020 ns | ±0.018 ns | 1.92 | - | **0 B** | 1.00 |
-| **PublishNotification_FiveHandlers** | **8.60 ns** | ±0.065 ns | ±0.058 ns | 7.68 | - | **0 B** | 1.00 |
-| **NestedSend** | **3.70 ns** | ±0.030 ns | ±0.028 ns | 3.30 | - | **0 B** | 1.00 |
+| Method | Mean | Allocated | ZeroAlloc Invariant |
+|---|---:|---:|:---:|
+| **DirectCall** | **0.60 ns** | **0 B** | ✅ PASS |
+| **SendCommand_NoBehaviors** | **21.04 ns** | **0 B** | ✅ PASS |
+| **SendQuery_NoBehaviors** | **15.81 ns** | **0 B** | ✅ PASS |
+| **SendCommand_OneBehavior** | **47.19 ns** | **0 B** | ✅ PASS |
+| **SendCommand_FiveBehaviors** | **183.93 ns** | **0 B** | ✅ PASS |
+| **PublishNotification_OneHandler** | **41.37 ns** | **24 B** | ℹ️ DI Transient |
+| **PublishNotification_FiveHandlers** | **199.87 ns** | **120 B** | ℹ️ DI Transient |
+| **PublishNotification_Parallel** | **183.95 ns** | **192 B** | ℹ️ DI Scope Isolated |
+| **NestedSend** | **71.73 ns** | **24 B** | ℹ️ DI Transient |
+
+> ℹ️ **Allocation Notes**:
+> - For commands and queries, both class dispatch and generic value-type struct dispatch (`SendCommand<TCommand, TResponse>`) strictly allocate **0 B**.
+> - For notifications, transient handlers resolved by `IServiceProvider` allocate 24 B per handler instance (DI lifecycle overhead). Handlers registered as Singletons achieve **0 B**.
+> - `PublishNotification_Parallel` allocates 192 B due to child `AsyncServiceScope` isolation per concurrent subscriber.
 
 ---
 

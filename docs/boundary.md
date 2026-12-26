@@ -4,17 +4,17 @@
 
 ```mermaid
 graph TD
-    Domain[Domain Layer<br/>Aggregates, Value Objects, Domain Events]
-    Application[Application Layer<br/>Commands, Queries, Handlers, Pipeline Behaviors]
-    Infrastructure[Infrastructure Layer<br/>Repositories, Dapper, Polly, OpenTelemetry]
-    Presentation[Presentation Layer<br/>ASP.NET Core Minimal APIs, Controllers]
+    Domain["Domain Layer - Aggregates, Value Objects, Domain Events"]
+    Application["Application Layer - Commands, Queries, Handlers, Pipeline Behaviors"]
+    Infrastructure["Infrastructure Layer - Repositories, Dapper, Caching, OpenTelemetry"]
+    Presentation["Presentation Layer - ASP.NET Core Minimal APIs, Controllers"]
 
     Presentation --> Application
     Infrastructure --> Application
     Application --> Domain
-    Presentation -.->|Prohibited| Domain
-    Domain -.->|Prohibited| Application
-    Domain -.->|Prohibited| Infrastructure
+    Presentation -.->|"Prohibited"| Domain
+    Domain -.->|"Prohibited"| Application
+    Domain -.->|"Prohibited"| Infrastructure
 ```
 
 ---
