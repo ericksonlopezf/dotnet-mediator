@@ -14,7 +14,6 @@ namespace Sample.Levels.Level8_Customization;
 /// </summary>
 public static class MarkerAssemblyType { }
 
-// --- 1. Handler with Singleton Lifetime ---
 
 /// <summary>Represents a command to increment an in-memory counter.</summary>
 public sealed record IncrementCounterCommand() : ICommand<int>;
@@ -23,7 +22,7 @@ public sealed record IncrementCounterCommand() : ICommand<int>;
 [ServiceLifetime(HandlerLifetime.Singleton)]
 public sealed class StatefulCounterCommandHandler : ICommandHandler<IncrementCounterCommand, int>
 {
-    private int _counter = 0;
+    private int _counter;
 
     /// <inheritdoc/>
     public ValueTask<int> Handle(IncrementCounterCommand command, CancellationToken cancellationToken)
@@ -34,7 +33,6 @@ public sealed class StatefulCounterCommandHandler : ICommandHandler<IncrementCou
     }
 }
 
-// --- 2. Handler with Transient Lifetime (Default) ---
 
 /// <summary>Represents a command dispatched to transient worker handlers.</summary>
 public sealed record TransientWorkerCommand() : ICommand<Guid>;
@@ -87,7 +85,6 @@ public static class Demo
         Console.WriteLine("   -> Use when the handler depends on scoped services (e.g., EF Core DbContext).");
         Console.WriteLine("   -> The DI container creates one instance per IServiceScope.CreateScope().");
         // In production, acquire a scope via IServiceScopeFactory.CreateScope() from a real IServiceProvider.
-        // Here we illustrate the disposable scope pattern directly (documentation-only).
         using var scope = new ScopedLifetimeScope();
         Console.WriteLine("   -> Scoped lifetime ensures safe usage in background services via IServiceScopeFactory.");
         Console.WriteLine();
@@ -99,6 +96,21 @@ public static class Demo
 
         Console.WriteLine("--------------------------------------------------------------------------------\n");
     }
+}
+
+/// <summary>
+/// <see cref="ILevel"/> adapter for Level 08.
+/// </summary>
+public sealed class Level08(IMediator mediator) : ILevel
+{
+    /// <inheritdoc/>
+    public int LevelNumber => 8;
+
+    /// <inheritdoc/>
+    public string Title => "Custom Extensibility (Service Lifetimes & Assembly Discovery)";
+
+    /// <inheritdoc/>
+    public Task RunAsync() => Demo.RunAsync(mediator);
 }
 
 /// <summary>
@@ -124,7 +136,6 @@ public sealed class ScopedLifetimeScope : IDisposable
     public void Dispose() { /* scope teardown */ }
 }
 
-// --- 3. Handler with Scoped Lifetime ---
 
 /// <summary>Represents a unit-of-work command executed within a scoped lifetime.</summary>
 /// <param name="WorkItemId">The unique identifier of the work item.</param>

@@ -1,8 +1,8 @@
 {
   "stryker-config": {
-    "project": "EricksonLopez.Mediator.Testing.csproj",
+    "project": "src/EricksonLopez.Mediator.Testing/EricksonLopez.Mediator.Testing.csproj",
     "test-projects": [
-      "EricksonLopez.Mediator.Testing.Tests.csproj"
+      "tests/EricksonLopez.Mediator.Testing.Tests/EricksonLopez.Mediator.Testing.Tests.csproj"
     ],
     "mutate": [
       "**/*.cs",

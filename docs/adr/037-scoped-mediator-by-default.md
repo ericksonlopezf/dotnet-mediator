@@ -27,7 +27,7 @@ However, comprehensive adversarial testing (Finding `F-001` / `BREAK-001`) revea
 ### Positive
 - **Guaranteed Isolation**: Scoped handlers (e.g. EF Core `DbContext`, Unit of Work, multitenant credentials) are properly created and disposed per HTTP request/scope.
 - **Zero Captive Dependencies**: Eliminates captive dependencies without requiring manual `IServiceScopeFactory` boilerplate in consumers.
-- **Full ASP.NET Core Compatibility**: Passes ASP.NET Core default scope validation (`ValidateScopes = true`) seamlessly.
+- **Full ASP.NET Core Compatibility**: Passes ASP.NET Core default scope validation (`ValidateScopes = true`).
 - **Opt-in Flexibility**: Non-web workers can still select `ServiceLifetime.Singleton` via optional parameter.
 
 ### Negative

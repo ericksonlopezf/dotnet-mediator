@@ -19,6 +19,8 @@
 | **`ELM009`** | `Error` | Stream Handler Not Found | A stream request implements `IStreamRequest<T>` but has no registered handler implementing `IStreamRequestHandler<TReq, TResp>`. **Fix**: Implement the missing `IStreamRequestHandler`. |
 | **`ELM010`** | `Error` | Multiple Stream Handlers | Multiple stream handlers found for the same `IStreamRequest<T>`. |
 | **`ELM011`** | `Error` | Invalid Stream Handler Signature | Stream handler `Handle` method must return `IAsyncEnumerable<TResponse>`. |
+| **`ELM012`** | `Warning` | Captive Dependency in StaticMediator | Handler registered with `StaticMediator` implements `IDisposable` or depends on scoped services. **Fix**: Do not register scoped handlers in StaticMediator; manage lifetimes explicitly or migrate to `IMediator`. |
+| **`ELM013`** | `Warning` | Message Contract Must Be Immutable | Message contract (`ICommand`, `IQuery`, `INotification`, `IStreamRequest`) contains mutable properties or fields. **Fix**: Use `readonly record struct`, positional records, or init-only properties to prevent in-flight tampering. |
 
 ---
 
@@ -31,5 +33,5 @@ By default, the Source Generator only inspects the current compilation assembly.
 ```
 
 ### 2. Direct Streaming Dispatch
-Streaming with `IStreamRequest<T>` and `ISender.CreateStream` dispatches directly to the concrete `IStreamRequestHandler` without allocating intermediate struct pipeline chains, maintaining zero-allocation execution and Native AOT compatibility.
+Streaming with `IStreamRequest<T>` and `ISender.CreateStream` dispatches directly to the concrete `IStreamRequestHandler` without allocating intermediate struct pipeline chains. Streaming state machines allocate ~192 B to 280 B for enumerator objects; pipeline struct overhead remains 0 B. Native AOT compatibility is maintained.
 

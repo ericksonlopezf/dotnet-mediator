@@ -39,7 +39,7 @@ public class CustomerRegisterResultCommandHandler : ICommandHandler<CustomerRegi
         => ValueTask.FromResult(Result<string>.Success("Registered: " + command.Name));
 }
 
-public class CustomerResultFactory : IResultFactory<Result<string>>
+public class CustomerResultFactory : EricksonLopez.Mediator.Result.IResultFactory<Result<string>>
 {
     public Result<string> CreateFailure(Error error) => Result<string>.Failure(error);
 }
@@ -228,6 +228,87 @@ public class ValidationPipelineBehaviorTests
 
         ex.Which.Errors.Should().Contain(e => e.ErrorMessage == "MultiName is required.");
         ex.Which.Errors.Should().Contain(e => e.ErrorMessage == "MultiAge must be at least 18.");
+    }
+
+    [Fact]
+    public async Task Handle_InvalidRequestReturningNonGenericResultWithoutResultFactory_ReturnsFailureWithoutException()
+    {
+        var validator = new VoidCommandValidator();
+        var behavior = new ValidationPipelineBehavior<VoidCommand, global::EricksonLopez.Result.Result>(new[] { validator });
+        var command = new VoidCommand("");
+        var next = new DelegateNext<global::EricksonLopez.Result.Result>(() => ValueTask.FromResult(global::EricksonLopez.Result.Result.Success()));
+
+        var result = await behavior.Handle(command, next, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Validation.Failed");
+    }
+
+    [Fact]
+    public async Task Handle_ValidRequestReturningNonGenericResultWithoutResultFactory_CallsNextSuccessfully()
+    {
+        var validator = new VoidCommandValidator();
+        var behavior = new ValidationPipelineBehavior<VoidCommand, global::EricksonLopez.Result.Result>(new[] { validator });
+        var command = new VoidCommand("ValidName");
+        var next = new DelegateNext<global::EricksonLopez.Result.Result>(() => ValueTask.FromResult(global::EricksonLopez.Result.Result.Success()));
+
+        var result = await behavior.Handle(command, next, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Handle_InvalidRequestReturningGenericResultWithoutFactory_ThrowsValidationExceptionWithoutReflection()
+    {
+        var resultValidator = new InlineValidator<CustomerRegisterResultCommand>();
+        resultValidator.RuleFor(x => x.Name).NotEmpty().WithMessage("Name is required.");
+        resultValidator.RuleFor(x => x.Age).GreaterThanOrEqualTo(18).WithMessage("Customer must be at least 18.");
+
+        // Zero-reflection contract (ADR-048): without IResultFactory or IValidationFailureFactory, Result<T> throws ValidationException.
+        var behavior = new ValidationPipelineBehavior<CustomerRegisterResultCommand, Result<string>>(
+            new[] { resultValidator }, resultFactory: null);
+
+        var command = new CustomerRegisterResultCommand("", 15);
+        var next = new DelegateNext<Result<string>>(() => ValueTask.FromResult(Result<string>.Success("Success")));
+
+        var act = async () => await behavior.Handle(command, next, CancellationToken.None).AsTask();
+        var ex = await act.Should().ThrowAsync<global::FluentValidation.ValidationException>();
+        ex.Which.Errors.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Handle_InvalidRequestReturningGenericResultWithValidationFailureFactory_ReturnsFailureWithoutReflection()
+    {
+        var resultValidator = new InlineValidator<CustomerRegisterResultCommand>();
+        resultValidator.RuleFor(x => x.Name).NotEmpty().WithMessage("Name is required.");
+        resultValidator.RuleFor(x => x.Age).GreaterThanOrEqualTo(18).WithMessage("Customer must be at least 18.");
+
+        var failureFactory = new ResultValidationFailureFactory<string>();
+        var behavior = new ValidationPipelineBehavior<CustomerRegisterResultCommand, Result<string>>(
+            new[] { resultValidator },
+            resultFactory: null,
+            validationFailureFactory: failureFactory);
+
+        var command = new CustomerRegisterResultCommand("", 15);
+        var next = new DelegateNext<Result<string>>(() => ValueTask.FromResult(Result<string>.Success("Success")));
+
+        var result = await behavior.Handle(command, next, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Validation.Failed");
+        result.Error.InnerErrors.Should().HaveCount(2);
+    }
+}
+
+public record VoidCommand(string Name) : ICommand<global::EricksonLopez.Result.Result>;
+
+public class VoidCommandValidator : AbstractValidator<VoidCommand>
+{
+    public VoidCommandValidator()
+    {
+        RuleFor(x => x.Name).NotEmpty().WithMessage("Name is required.");
     }
 }
 

@@ -9,7 +9,7 @@
     <Project Path="src/EricksonLopez.Mediator.Generator/EricksonLopez.Mediator.Generator.csproj" />
     <Project Path="src/EricksonLopez.Mediator/EricksonLopez.Mediator.csproj" />
     <Project Path="src/EricksonLopez.Mediator.OpenTelemetry/EricksonLopez.Mediator.OpenTelemetry.csproj" />
-    <Project Path="src/EricksonLopez.Mediator.Polly/EricksonLopez.Mediator.Polly.csproj" />
+    <Project Path="src/EricksonLopez.Validation/EricksonLopez.Validation.csproj" />
     <Project Path="src/EricksonLopez.Mediator.Result/EricksonLopez.Mediator.Result.csproj" />
     <Project Path="src/EricksonLopez.Mediator.Testing/EricksonLopez.Mediator.Testing.csproj" />
     <Project Path="src/EricksonLopez.Mediator.FluentValidation/EricksonLopez.Mediator.FluentValidation.csproj" />
@@ -25,7 +25,7 @@
     <Project Path="tests/EricksonLopez.Mediator.Generator.Tests/EricksonLopez.Mediator.Generator.Tests.csproj" />
     <Project Path="tests/EricksonLopez.Mediator.IntegrationTests/EricksonLopez.Mediator.IntegrationTests.csproj" />
     <Project Path="tests/EricksonLopez.Mediator.OpenTelemetry.Tests/EricksonLopez.Mediator.OpenTelemetry.Tests.csproj" />
-    <Project Path="tests/EricksonLopez.Mediator.Polly.Tests/EricksonLopez.Mediator.Polly.Tests.csproj" />
+    <Project Path="tests/EricksonLopez.Validation.Tests/EricksonLopez.Validation.Tests.csproj" />
     <Project Path="tests/EricksonLopez.Mediator.RateLimiting.Tests/EricksonLopez.Mediator.RateLimiting.Tests.csproj" />
     <Project Path="tests/EricksonLopez.Mediator.Result.Tests/EricksonLopez.Mediator.Result.Tests.csproj" />
     <Project Path="tests/EricksonLopez.Mediator.Testing.Tests/EricksonLopez.Mediator.Testing.Tests.csproj" />

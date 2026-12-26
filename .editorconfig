@@ -1,3 +1,4 @@
+# Copyright © Erickson Lopez. MIT License.
 # Top-most EditorConfig file
 root = true
 
@@ -13,6 +14,8 @@ insert_final_newline = true
 indent_style = space
 indent_size = 4
 tab_width = 4
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
 
 # Naming rules - PascalCase for methods in production code
 dotnet_naming_rule.methods_must_be_pascal_case.symbols = method_symbols
@@ -24,8 +27,7 @@ dotnet_naming_symbols.method_symbols.applicable_accessibilities = *
 
 dotnet_naming_style.pascal_case_style.capitalization = pascal_case
 
-# ─── Mandatory Analyzer Diagnostics Configuration ──────────────────────────────
-# Quality, Style, and Invariants Enforcement across the Solution
+# Strict diagnostics (src/ effective severities under TreatWarningsAsErrors)
 dotnet_diagnostic.IDE1006.severity = warning
 dotnet_diagnostic.CA1707.severity = warning
 dotnet_diagnostic.CA1852.severity = warning
@@ -34,17 +36,23 @@ dotnet_diagnostic.CS0618.severity = error
 dotnet_diagnostic.CS0619.severity = error
 dotnet_diagnostic.xUnit1051.severity = warning
 dotnet_diagnostic.CS1591.severity = warning
-dotnet_diagnostic.CS159.severity = error
 
-# ─── Test Specifications Configuration ──────────────────────────────────────────
-# ADR-031: Unit and integration tests are living executable specifications.
-# Method names follow the Osherove pattern (Method_Scenario_Result) with underscores.
-# Disable IDE1006 and CA1707 exclusively in test files and test projects.
-[tests/**/*.cs]
+[src/**.cs]
+dotnet_diagnostic.CS0618.severity = error
+dotnet_diagnostic.CS0619.severity = error
+dotnet_diagnostic.CS1591.severity = warning
+dotnet_diagnostic.IDE1006.severity = warning
+dotnet_diagnostic.CA1707.severity = warning
+dotnet_diagnostic.CA1852.severity = warning
+dotnet_diagnostic.CA1305.severity = warning
+
+# Test Specifications Configuration (Roy Osherove Method_Scenario_Result Pattern / ADR-038)
+[tests/**.cs]
 dotnet_diagnostic.IDE1006.severity = none
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CA1852.severity = none
 dotnet_diagnostic.CA1305.severity = none
+dotnet_diagnostic.CS1591.severity = none
 
 [**/*Tests.cs]
 dotnet_diagnostic.IDE1006.severity = none
@@ -58,21 +66,18 @@ dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CA1852.severity = none
 dotnet_diagnostic.CA1305.severity = none
 
-# ─── Samples and Showcase Configuration ──────────────────────────────────────────
-[samples/**/*.cs]
+# Samples and Showcase Configuration
+[samples/**.cs]
+dotnet_diagnostic.IDE1006.severity = none
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CA1852.severity = none
 dotnet_diagnostic.CA1305.severity = none
 dotnet_diagnostic.CS1591.severity = none
 
-# ─── Benchmarks Configuration ──────────────────────────────────────────────────
-[benchmarks/**/*.cs]
+# Benchmarks Configuration
+[benchmarks/**.cs]
+dotnet_diagnostic.IDE1006.severity = none
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CA1852.severity = none
 dotnet_diagnostic.CA1305.severity = none
 dotnet_diagnostic.CS1591.severity = none
-
-
-[*.cs]
-dotnet_sort_system_directives_first = true
-dotnet_separate_import_directive_groups = false

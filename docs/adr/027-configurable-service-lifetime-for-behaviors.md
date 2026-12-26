@@ -16,4 +16,4 @@ Pipeline behaviors are often stateless (e.g. logging, metrics, tracing) and shou
 
 ### Consequences
 - Stateless behaviors registered with `[ServiceLifetime(HandlerLifetime.Singleton)]` have zero DI resolution overhead across requests.
-- Scoped behaviors integrate seamlessly with `IServiceScope`.
+- Scoped behaviors integrate directly with `IServiceScope`.

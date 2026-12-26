@@ -20,7 +20,7 @@ However, enterprise CQRS applications frequently require deterministic, stampede
    - `[Cacheable]`: Declarative attribute for query types defining automatic key generation and expiration.
    - `IInvalidateCacheRequest`: Contract for commands that evict single keys or wildcard key prefixes upon successful completion.
 4. **Native AOT Guarantee**: Ensure that all serialization and cache key evaluation pathways are fully trimmable and 100% Native AOT compliant without reflection.
-5. **Fluent DI Registration**: Provide `AddMediatorCaching(this IServiceCollection services)` for seamless registration.
+5. **Fluent DI Registration**: Provide `AddMediatorCaching(this IServiceCollection services)` for single-call registration.
 
 ## Consequences
 

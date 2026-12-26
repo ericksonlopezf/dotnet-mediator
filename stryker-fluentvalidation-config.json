@@ -1,8 +1,8 @@
 {
   "stryker-config": {
-    "project": "EricksonLopez.Mediator.FluentValidation.csproj",
+    "project": "src/EricksonLopez.Mediator.FluentValidation/EricksonLopez.Mediator.FluentValidation.csproj",
     "test-projects": [
-      "EricksonLopez.Mediator.FluentValidation.Tests.csproj"
+      "tests/EricksonLopez.Mediator.FluentValidation.Tests/EricksonLopez.Mediator.FluentValidation.Tests.csproj"
     ],
     "mutate": [
       "**/*.cs",

@@ -1,205 +1,213 @@
-# Architecture Overview — EricksonLopez.Mediator
+# Architecture Overview — EricksonLopez.Mediator & EricksonLopez.Validation
 
-`EricksonLopez.Mediator` is a high-performance, zero-allocation, compile-time mediated CQRS pipeline implementation for .NET 8, 9, and 10.
+`EricksonLopez.Mediator` and `EricksonLopez.Validation` form a high-performance, zero-allocation, Native AOT-first CQRS mediation and validation ecosystem for .NET 10 LTS.
 
 ---
 
 ## 1. High-Level Architectural Vision
 
-Unlike traditional mediator implementations in .NET that rely on runtime reflection, runtime DI container resolution per handler, delegate closures, and boxing, `EricksonLopez.Mediator` moves all routing, pipeline weaving, and dependency resolution to **compile time** using **Roslyn Incremental Source Generators**.
+Unlike traditional mediator implementations in .NET that rely on runtime reflection, runtime assembly scanning, delegate closures, and boxing, `EricksonLopez.Mediator` moves routing, pipeline weaving, and DI registration to **compile time** using **Roslyn Incremental Source Generators** (`EricksonLopez.Mediator.Generator`).
+
+### End-to-End Compile-Time & Runtime Flow
 
 ```mermaid
-graph LR
-    subgraph "Compile Time (Roslyn Source Generator)"
+flowchart LR
+    subgraph CompileTime["Compile Time (Roslyn Source Generator)"]
         Code["Commands, Queries, Handlers, Behaviors"] --> SG["EricksonLopez.Mediator.Generator"]
         SG --> GM["GeneratedMediator.g.cs"]
         SG --> DI["GeneratedMediatorExtensions.g.cs"]
     end
 
-    subgraph "Runtime Execution (Zero Reflection / Native AOT)"
-        Caller["Caller / Controller / Endpoint"] --> ISender["ISender / IMediator"]
+    subgraph RuntimeExec["Runtime Execution (Zero Reflection / Native AOT)"]
+        Caller["Caller / Endpoint / Service"] --> ISender["ISender / IMediator"]
         ISender --> GM
-        GM --> Pipeline["Struct-based INext<T> Pipeline"]
+        GM --> Pipeline["Struct INext&lt;TResponse&gt; Pipeline"]
         Pipeline --> Handler["Concrete Handler Execution"]
     end
 ```
 
----
+### Package & Layer Topology
 
 ```mermaid
-graph TD
-    Core["EricksonLopez.Mediator (Core Abstractions)"]
-    Generator["EricksonLopez.Mediator.Generator (Roslyn Analyzer/Generator)"] -.->|Weaves & References| Core
+flowchart TD
+    Core["EricksonLopez.Mediator (Core Abstractions & StaticMediator)"]
+    Generator["EricksonLopez.Mediator.Generator (netstandard2.0 Roslyn Analyzer & Generator)"] -.->|"Weaves & Analyzes"| Core
+    ValidationContracts["EricksonLopez.Validation (Vendor-Neutral BCL Contracts)"]
     AspNetCore["EricksonLopez.Mediator.AspNetCore (Minimal APIs)"] --> Core
-    ResultPkg["EricksonLopez.Mediator.Result (Result Pattern Integration)"] --> Core
-    OTel["EricksonLopez.Mediator.OpenTelemetry (Tracing & Metrics)"] --> Core
-    Polly["EricksonLopez.Mediator.Polly (Resilience Behaviors)"] --> Core
-    RateLimit["EricksonLopez.Mediator.RateLimiting (Rate Limiting)"] --> Core
-    Caching["EricksonLopez.Mediator.Caching (Response Caching)"] --> Core
-    Caching --> ResultPkg
-    Testing["EricksonLopez.Mediator.Testing (FakeMediator Test Double)"] --> Core
-    Validation["EricksonLopez.Mediator.FluentValidation (FluentValidation)"] --> Core
-    Validation --> ResultPkg
+    ResultPkg["EricksonLopez.Mediator.Result (IResultFactory & InputSafetyScanner)"] --> Core
+    OTel["EricksonLopez.Mediator.OpenTelemetry (Tracing, Metrics & SLOs)"] --> Core
+    RateLimit["EricksonLopez.Mediator.RateLimiting (System.Threading.RateLimiting)"] --> Core
+    Caching["EricksonLopez.Mediator.Caching (Caching, Invalidation & Tenant Keys)"] --> Core
+    Testing["EricksonLopez.Mediator.Testing (FakeMediator, DelegateNext & ParityVerifier)"] --> Core
+    FluentVal["EricksonLopez.Mediator.FluentValidation (ValidationPipelineBehavior)"] --> Core
+    FluentVal --> ResultPkg
+    FluentVal --> ValidationContracts
 ```
 
 | Package | Purpose | Runtime Dependencies | AOT Ready |
 |---|---|---|---|
-| `EricksonLopez.Mediator` | Core abstractions (`ICommand`, `IQuery`, `INotification`, `IStreamRequest`, `IMediator`, `ISender`, `IPublisher`, `INext`, `StaticMediator`) | `Microsoft.Extensions.DependencyInjection.Abstractions`, `Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions` | ✅ 100% |
-| `EricksonLopez.Mediator.Generator` | Incremental Roslyn Source Generator weaving the dispatcher, DI extensions, and diagnostics (`ELM001`–`ELM011`) | Roslyn Analyzer only (development dependency) | N/A |
-| `EricksonLopez.Mediator.AspNetCore` | Minimal API endpoint mapping extensions (`MapCommand`, `MapQuery`) | `EricksonLopez.Mediator`, `Microsoft.AspNetCore.App` | ⚠️ Requires AOT config (`[RequiresUnreferencedCode]` on public methods) |
-| `EricksonLopez.Mediator.OpenTelemetry` | Distributed tracing (`ActivitySource`) and performance metrics (`Meter`) | `EricksonLopez.Mediator`, `OpenTelemetry.Api` | ✅ 100% (type name caching via closed generic static fields — ADR-030) |
-| `EricksonLopez.Mediator.Polly` | ⚠️ **DEPRECATED (ADR-036)** — Polly v8 resilience policies pipeline behavior (migrate to `EricksonLopez.Resilience.Mediator`) | `EricksonLopez.Mediator`, `Polly.Core` | ⚠️ Generally compatible; attribute metadata must be preserved under aggressive trimming |
-| `EricksonLopez.Mediator.RateLimiting` | High-throughput rate limiting pipeline behavior | `EricksonLopez.Mediator`, `System.Threading.RateLimiting` | ✅ 100% |
-| `EricksonLopez.Mediator.Caching` | High-performance response caching pipeline behavior with stampede protection (ADR-038) | `EricksonLopez.Mediator`, `EricksonLopez.Caching`, `EricksonLopez.Result` | ✅ 100% |
-| `EricksonLopez.Mediator.Result` | Type-safe failure result factory (`IResultFactory<TResponse>`) for pipeline short-circuiting | `EricksonLopez.Mediator`, `EricksonLopez.Result` | ✅ 100% |
-| `EricksonLopez.Mediator.Testing` | In-memory `FakeMediator` and `DelegateNext` test doubles for unit testing | `EricksonLopez.Mediator` | Test-only |
-| `EricksonLopez.Mediator.FluentValidation` | FluentValidation pipeline integration (`ValidationPipelineBehavior<T,R>`, `AddMediatorFluentValidation()`) | `EricksonLopez.Mediator`, `EricksonLopez.Mediator.Result`, `EricksonLopez.Result.FluentValidation` | ⚠️ Behavior itself is AOT-safe; assembly scanning extension uses `[RequiresUnreferencedCode]` |
+| `EricksonLopez.Mediator` | Core contracts (`ICommand`, `IQuery`, `INotification`, `IStreamRequest`, `IMediator`, `ISender`, `IPublisher`, `INext`), `MaxRecursionDepthBehavior`, `MediatorHealthCheck`, and `StaticMediator` | `Microsoft.Extensions.DependencyInjection.Abstractions`, `Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions` | Yes (100%) |
+| `EricksonLopez.Mediator.Generator` | Incremental Roslyn Source Generator (`netstandard2.0`) emitting `GeneratedMediator`, `AddEricksonLopezMediator()`, factories, and diagnostics (`ELM001`–`ELM014`) | Roslyn compile-time analyzer only | N/A |
+| `EricksonLopez.Validation` | Vendor-neutral BCL-only validation contracts (`IValidator<TRequest>`, `ValidationResult`, `ValidationFailure`, `IValidationFailureFactory<TResponse>`) (`ADR-048`) | None (BCL-only) | Yes (100%) |
+| `EricksonLopez.Mediator.AspNetCore` | Minimal API endpoint mapping extensions (`MapCommand`, `MapQuery`) | `EricksonLopez.Mediator`, `Microsoft.AspNetCore.App` | Partial (`[RequiresUnreferencedCode]`) |
+| `EricksonLopez.Mediator.Caching` | `CachingPipelineBehavior`, `CacheInvalidationPipelineBehavior`, `TenantCacheKeyFormatter`, `TenantCompanyCacheKeyFormatter` | `EricksonLopez.Mediator`, `EricksonLopez.Caching`, `EricksonLopez.Result` | Yes (100%) |
+| `EricksonLopez.Mediator.FluentValidation` | Zero-reflection `ValidationPipelineBehavior<TRequest, TResponse>`, `ResultValidationFailureFactory`, `ValidationErrorMapper` | `EricksonLopez.Mediator`, `EricksonLopez.Mediator.Result`, `EricksonLopez.Validation`, `EricksonLopez.Result.FluentValidation` | Partial (`EX-AOT-PARTIAL`: Behavior & Factories 100%; assembly scanner marked `[RequiresUnreferencedCode]`) |
+| `EricksonLopez.Mediator.OpenTelemetry` | `OpenTelemetryBehavior`, `OpenTelemetryNotificationBehavior`, `MediatorMetrics`, `MediatorOpenTelemetryOptions`, `MediatorSloOptions` | `EricksonLopez.Mediator`, `OpenTelemetry.Api`, `EricksonLopez.Result` | Yes (100%) |
+| `EricksonLopez.Mediator.RateLimiting` | `RateLimitingBehavior<TRequest, TResponse>` and `RateLimitExceededException` | `EricksonLopez.Mediator`, `System.Threading.RateLimiting` | Yes (100%) |
+| `EricksonLopez.Mediator.Result` | `IResultFactory<TResponse>`, `InputSafetyPipelineBehavior<TRequest, TResponse>`, `InputSafetyScanner` | `EricksonLopez.Mediator`, `EricksonLopez.Result` | Yes (100%) |
+| `EricksonLopez.Mediator.Testing` | `FakeMediator`, `DelegateNext`, `DelegateNext<TResponse>`, `MediatorPipelineParityVerifier`, `FakeAssertionException` | `EricksonLopez.Mediator`, `Microsoft.Extensions.DependencyInjection.Abstractions` | Test-only |
+
+---
+
+## 2. Structural Contract Model
+
+```mermaid
+classDiagram
+    class IMediator
+    class ISender {
+        +Send(ICommand~TResponse~, CancellationToken)
+        +SendCommand(TCommand, CancellationToken)
+        +Send(IQuery~TResponse~, CancellationToken)
+        +SendQuery(TQuery, CancellationToken)
+        +CreateStream(IStreamRequest~TResponse~, CancellationToken)
+    }
+    class IPublisher {
+        +Publish(TNotification, CancellationToken)
+    }
+    class IPipelineBehavior~TRequest, TResponse~ {
+        +Handle(TRequest, TNext, CancellationToken)
+    }
+    class IValidator~TRequest~ {
+        +ValidateAsync(TRequest, CancellationToken)
+    }
+    class IValidationFailureFactory~TResponse~ {
+        +CreateFailure(ValidationResult)
+    }
+    class IResultFactory~TResponse~ {
+        +CreateFailure(Error)
+    }
+    IMediator --|> ISender
+    IMediator --|> IPublisher
+    ValidationPipelineBehavior --> IValidator~TRequest~
+    ValidationPipelineBehavior --> IValidationFailureFactory~TResponse~
+    ValidationPipelineBehavior --> IResultFactory~TResponse~
+    ValidationPipelineBehavior ..|> IPipelineBehavior~TRequest, TResponse~
+    InputSafetyPipelineBehavior --> IResultFactory~TResponse~
+    InputSafetyPipelineBehavior ..|> IPipelineBehavior~TRequest, TResponse~
+```
 
 ---
 
 ## 3. Core Dispatch Architecture
 
-### 3.1 Request / Response Pipeline (Commands & Queries)
-
-When a command (`ICommand<TResponse>`) or query (`IQuery<TResponse>`) is sent via `IMediator.Send`, the dispatch workflow is completely static:
+### 3.1 Runtime Request / Response Sequence
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant Caller
-    participant Mediator as GeneratedMediator (switch dispatch)
-    participant Behavior as IPipelineBehavior<TReq, TRes>
-    participant Next as readonly struct INext<TRes>
-    participant Handler as ICommandHandler / IQueryHandler
+    participant Mediator as "GeneratedMediator (switch dispatch)"
+    participant Behavior as "IPipelineBehavior<TReq, TRes>"
+    participant Next as "readonly struct INext<TRes>"
+    participant Handler as "ICommandHandler / IQueryHandler"
 
-    Caller->>Mediator: Send(command, ct)
-    Note over Mediator: Direct type-switch matching (C# 9+ pattern matching)
-    Mediator->>Behavior: Handle(request, nextStruct, ct)
-    Behavior->>Next: InvokeAsync()
-    Next->>Handler: Handle(request, ct)
-    Handler-->>Next: ValueTask<TResponse>
-    Next-->>Behavior: ValueTask<TResponse>
-    Behavior-->>Mediator: ValueTask<TResponse>
-    Mediator-->>Caller: ValueTask<TResponse>
+    Caller->>Mediator: "Send(command, ct)"
+    Note over Mediator: "Direct type-switch matching (0 reflection)"
+    Mediator->>Behavior: "Handle(request, nextStruct, ct)"
+    Behavior->>Next: "InvokeAsync()"
+    Next->>Handler: "Handle(request, ct)"
+    Handler-->>Next: "ValueTask<TResponse>"
+    Next-->>Behavior: "ValueTask<TResponse>"
+    Behavior-->>Mediator: "ValueTask<TResponse>"
+    Mediator-->>Caller: "ValueTask<TResponse>"
 ```
 
-#### Key Performance Mechanics:
-1. **Direct Switch Matching**: Dispatches requests via a direct C# type-switch pattern match, avoiding all reflection (`MethodInfo.Invoke` / `MakeGenericMethod`).
-2. **Struct Continuations (`INext<TResponse>`)**: The pipeline chain is composed of unboxed `internal readonly struct` instances. Calling `next.InvokeAsync()` is direct and inlinable by RyuJIT and Native AOT compilers, resulting in **0 heap allocations** on synchronous execution paths.
-3. **`ValueTask<TResponse>`**: Handlers that return cached or synchronous values avoid `Task` object allocations completely.
+#### Key Performance Mechanics
+1. **Direct Switch Matching**: Dispatches requests via a compile-time C# pattern match, eliminating `MethodInfo.Invoke` and `MakeGenericMethod`.
+2. **Struct Continuations (`INext<TResponse>`)**: The pipeline chain uses unboxed `struct` continuations. Calling `next.InvokeAsync()` is direct and inlinable by RyuJIT and Native AOT, resulting in **0 heap allocations** on synchronous completion paths.
+3. **`ValueTask<TResponse>`**: Synchronous completions and cache hits avoid `Task` heap allocations.
+4. **Default Lifetimes (`ADR-037`)**: `AddEricksonLopezMediator()` registers `IMediator`, `ISender`, and `IPublisher` as `ServiceLifetime.Scoped` by default (configurable via `lifetime`), while handlers and behaviors default to `HandlerLifetime.Transient` unless decorated with `[ServiceLifetime(HandlerLifetime.Scoped)]` or `[ServiceLifetime(HandlerLifetime.Singleton)]`.
 
 ---
 
 ## 4. Notification & Domain Event Dispatching
 
-Notifications (`INotification`) support multiple subscribers and custom dispatching strategies configured via `[PublishStrategy]`:
-
 ```mermaid
-graph TD
-    Pub["publisher.Publish(notification, ct)"] --> Strategy{PublishStrategy}
-    Strategy -->|Sequential (Default)| Seq["Sequential Handler Invocations"]
-    Strategy -->|Parallel| Par["Task.WhenAll Concurrency"]
-    Strategy -->|SequentialAggregateExceptions| Agg["try / catch per handler -> AggregateException"]
+flowchart TD
+    Pub["IPublisher.Publish(notification, ct)"] --> Strategy{"PublishStrategyAttribute"}
+    Strategy -->|"Sequential (Default)"| Seq["Sequential Handler Invocations (ordered by NotificationOrder)"]
+    Strategy -->|"Parallel"| Par["Task.WhenAll in isolated AsyncServiceScope per handler"]
+    Strategy -->|"SequentialAggregateExceptions"| Agg["Sequential try/catch -> NotificationHandlerAggregateException"]
 ```
-
-### Strategies:
-1. **`Sequential` (Default)**: Executes each `INotificationHandler<T>` in sequential order using unboxed `INext` struct continuations.
-2. **`Parallel`**: Executes handlers concurrently using `Task.WhenAll`.
-3. **`SequentialAggregateExceptions`**: Executes all handlers even if preceding handlers fail, aggregating all thrown exceptions into a `NotificationHandlerAggregateException`.
 
 ---
 
 ## 5. Architectural Boundaries (What This Library Is NOT)
 
-To maintain extreme performance, simplicity, and architectural purity:
-
-- ❌ **NOT an Outbox / Inbox framework**: Persistent message storage and dual-write guarantees belong in dedicated transactional outbox libraries (e.g. `EricksonLopez.Outbox`).
-- ❌ **NOT a Distributed Message Broker**: Network transports (RabbitMQ, Kafka, Azure Service Bus) belong in external messaging frameworks.
-- ❌ **NO Runtime Reflection in Core Hot Path**: The `EricksonLopez.Mediator` Core package uses no `Activator.CreateInstance`, `Assembly.GetTypes()`, or `MakeGenericType` at runtime. Note: integration packages (AspNetCore, Polly) use controlled reflection in initialization paths — see [Package Catalog](packages.md) for per-package AOT status.
-- ❌ **NO Implicit Magic**: All handlers must explicitly implement `ICommandHandler`, `IQueryHandler`, or `INotificationHandler`.
+- **NOT an Outbox / Inbox framework**: Durable dual-write guarantees belong in `EricksonLopez.Outbox`.
+- **NOT a Distributed Message Broker**: Network transports belong in `EricksonLopez.Messaging`.
+- **NOT a Resilience Policy Engine**: Retry, circuit-breaker, and timeout policies belong in `EricksonLopez.Resilience.Mediator` (`ADR-036`; `EricksonLopez.Mediator.Polly` was removed in `v3.0.0`).
+- **NO Runtime Reflection in Core Hot Path**: `EricksonLopez.Mediator` uses zero `Assembly.GetTypes()` or `MakeGenericMethod` at runtime.
 
 ---
 
-## 6. State Diagram: Request Lifecycle
+## 6. State Machine: Request Lifecycle
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Received : ISender.Send() / SendCommand() / SendQuery()
-    Received --> Validating : [ValidateRequest] attribute present
-    Validating --> ValidationFailed : Constraint violated
-    Validating --> Dispatching : All constraints satisfied
-    ValidationFailed --> [*] : MediatorValidationException thrown
-    Received --> Dispatching : No [ValidateRequest]
-    Dispatching --> BehaviorPipeline : Global + Specific behaviors present
-    Dispatching --> HandlerExecution : No behaviors registered
-    BehaviorPipeline --> HandlerExecution : All behaviors invoked next.InvokeAsync()
-    BehaviorPipeline --> ShortCircuited : Behavior returns early (IResultFactory)
-    ShortCircuited --> [*] : Failure Result returned (no exception)
-    HandlerExecution --> Completed : ValueTask<TResponse> returned
-    HandlerExecution --> Failed : Exception thrown
-    Completed --> [*] : Success response returned to caller
-    Failed --> [*] : Exception propagated to caller
+    [*] --> Received : "ISender.Send() / SendCommand() / SendQuery()"
+    Received --> Validating : "[ValidateRequest] attribute present"
+    Validating --> ValidationFailed : "Constraint violated"
+    Validating --> Dispatching : "All constraints satisfied"
+    ValidationFailed --> [*] : "MediatorValidationException thrown"
+    Received --> Dispatching : "No [ValidateRequest]"
+    Dispatching --> BehaviorPipeline : "Global + Specific behaviors present"
+    Dispatching --> HandlerExecution : "No behaviors registered"
+    BehaviorPipeline --> HandlerExecution : "All behaviors invoke next.InvokeAsync()"
+    BehaviorPipeline --> ShortCircuited : "Cache hit or IValidationFailureFactory / IResultFactory"
+    ShortCircuited --> [*] : "Cached or Failure Result returned"
+    HandlerExecution --> Completed : "ValueTask<TResponse> returned"
+    HandlerExecution --> Failed : "Exception thrown"
+    Completed --> [*] : "Success response returned to caller"
+    Failed --> [*] : "Exception propagated to caller"
 ```
 
 ---
 
-## 7. State Diagram: Notification Lifecycle
+## 7. State Machine: Notification Lifecycle
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Published : IPublisher.Publish()
-    Published --> StrategySelection : Read [PublishStrategy] attribute
-    StrategySelection --> Sequential : PublishStrategy.Sequential (default)
-    StrategySelection --> Parallel : PublishStrategy.Parallel
-    StrategySelection --> SequentialAgg : PublishStrategy.SequentialAggregateExceptions
-    Sequential --> Handler1 : Execute H1
-    Handler1 --> Handler2 : Execute H2
-    Handler2 --> [*] : All handlers completed (or exception propagated immediately)
-    Parallel --> AllHandlersConcurrent : Task.WhenAll
-    AllHandlersConcurrent --> [*] : All complete (AggregateException if any fails)
-    SequentialAgg --> AllHandlersSeq : Run all, collect exceptions
-    AllHandlersSeq --> [*] : NotificationHandlerAggregateException if any failed
+    [*] --> Published : "IPublisher.Publish()"
+    Published --> StrategySelection : "Read [PublishStrategy] and [NotificationOrder]"
+    StrategySelection --> Sequential : "PublishStrategy.Sequential (default)"
+    StrategySelection --> Parallel : "PublishStrategy.Parallel"
+    StrategySelection --> SequentialAgg : "PublishStrategy.SequentialAggregateExceptions"
+    Sequential --> HandlerLoop : "Execute handlers in ascending order"
+    HandlerLoop --> [*] : "Completed or fail-fast exception"
+    Parallel --> ConcurrentScopes : "Task.WhenAll with child AsyncServiceScope"
+    ConcurrentScopes --> [*] : "Completed or NotificationHandlerAggregateException"
+    SequentialAgg --> AggregateLoop : "Execute all handlers and collect errors"
+    AggregateLoop --> [*] : "Completed or NotificationHandlerAggregateException"
 ```
 
 ---
 
-## 8. Error Handling Flow
+## 8. Error Handling Decision Tree
 
 ```mermaid
 flowchart TD
-    Request([Request enters pipeline]) --> GlobalBehavior[Global IPipelineBehavior]
-    GlobalBehavior --> SpecificBehavior[Specific IPipelineBehavior]
-    SpecificBehavior --> Validation{ValidateRequest?}
-    Validation -->|Yes - Fails| ValidationEx[MediatorValidationException]
-    Validation -->|Yes - Passes| Handler[ICommandHandler / IQueryHandler]
-    Validation -->|No| Handler
-    Handler --> HandlerEx{Exception thrown?}
-    HandlerEx -->|No| PollyBehavior{UseResiliencePipeline?}
-    HandlerEx -->|Yes - Transient| PollyBehavior
-    PollyBehavior -->|Yes - Retries remaining| Handler
-    PollyBehavior -->|Yes - Exhausted / No| PropagateEx[Exception propagated to caller]
-    SpecificBehavior -->|IResultFactory available| ShortCircuit[Result.Failure returned]
-    ShortCircuit --> Caller([Caller receives failure])
-    ValidationEx --> Caller
-    PropagateEx --> Caller
-    Handler -->|Success| ResultValue[ValueTask-TResponse-]
-    ResultValue --> Caller
+    Request["Request enters pipeline"] --> PreCheck{"Pre-flight check (null / CancellationToken)"}
+    PreCheck -->|"Failed"| GuardEx["Throw ArgumentNullException or OperationCanceledException"]
+    PreCheck -->|"Passed"| CompileVal{"[ValidateRequest] fails?"}
+    CompileVal -->|"Yes"| ValEx["Throw MediatorValidationException"]
+    CompileVal -->|"No"| Behaviors["Pipeline Behaviors (OTel / RateLimit / Recursion / InputSafety / Validation / Caching)"]
+    Behaviors -->|"Rate limit denied"| RateEx["Throw RateLimitExceededException (RetryAfter)"]
+    Behaviors -->|"Depth >= MaxDepth"| RecEx["Throw MediatorRecursionException"]
+    Behaviors -->|"Unsafe input or invalid"| FactoryCheck{"Failure factory or Result?"}
+    FactoryCheck -->|"Yes"| ShortCircuit["Return Failure Result via IValidationFailureFactory / IResultFactory"]
+    FactoryCheck -->|"No"| PipeEx["Throw MediatorValidationException or ValidationException"]
+    Behaviors -->|"Pass"| Handler["ICommandHandler / IQueryHandler"]
+    Handler -->|"Returns ValueTask<TResponse>"| Evict["CacheInvalidationPipelineBehavior (fail-safe post-commit)"]
+    Evict --> Caller["Return response to caller"]
 ```
-
----
-
-## 9. Processing Flow: Batch and Streaming
-
-```mermaid
-flowchart LR
-    BatchCmd([ProcessBatchCommand]) --> Mediator[IMediator.Send]
-    Mediator --> BehaviorPipeline[IPipelineBehavior chain]
-    BehaviorPipeline --> BatchHandler[ICommandHandler]
-    BatchHandler -->|async ItemCount| Response([int: items processed])
-
-    StreamReq([IStreamRequest-T-]) --> Mediator2[ISender.CreateStream]
-    Mediator2 --> StreamHandler[IStreamRequestHandler]
-    StreamHandler -->|IAsyncEnumerable-T-| Consumer([await foreach item])
-    Consumer -->|Back-pressure via CancellationToken| StreamHandler
-```
-

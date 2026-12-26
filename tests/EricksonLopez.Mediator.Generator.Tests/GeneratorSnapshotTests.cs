@@ -17,9 +17,6 @@ public class GeneratorSnapshotTests
 {
     private static Compilation CreateCompilation(string source) => RoslynTestHelper.CreateCompilation(source, "SnapshotTestsComp");
 
-    /// <summary>
-    /// Executes ValidHandler_GeneratesCodeWithoutErrors.
-    /// </summary>
     [Fact]
     public void ValidHandler_GeneratesCodeWithoutErrors()
     {
@@ -38,9 +35,6 @@ namespace TestApp
     /// </summary>
     public class MyCommandHandler : ICommandHandler<MyCommand, int>
     {
-        /// <summary>
-        /// Executes Handle.
-        /// </summary>
         public ValueTask<int> Handle(MyCommand command, CancellationToken cancellationToken)
         {
             return new ValueTask<int>(42);
@@ -66,9 +60,6 @@ namespace TestApp
         Assert.Contains("services.TryAddTransient<global::TestApp.MyCommandHandler>();", diCode);
     }
 
-    /// <summary>
-    /// Executes MissingHandler_ProducesELM001.
-    /// </summary>
     [Fact]
     public void MissingHandler_ProducesELM001()
     {
@@ -94,9 +85,6 @@ namespace TestApp
         Assert.NotEqual(Location.None, diagnostic.Location);
     }
 
-    /// <summary>
-    /// Executes MultipleHandlers_ProducesELM002.
-    /// </summary>
     [Fact]
     public void MultipleHandlers_ProducesELM002()
     {
@@ -114,9 +102,6 @@ namespace TestApp
     /// </summary>
     public class Handler1 : ICommandHandler<MyCommand, int>
     {
-        /// <summary>
-        /// Executes Handle.
-        /// </summary>
         public ValueTask<int> Handle(MyCommand command, CancellationToken ct) => new(1);
     }
     
@@ -125,9 +110,6 @@ namespace TestApp
     /// </summary>
     public class Handler2 : ICommandHandler<MyCommand, int>
     {
-        /// <summary>
-        /// Executes Handle.
-        /// </summary>
         public ValueTask<int> Handle(MyCommand command, CancellationToken ct) => new(2);
     }
 }
@@ -144,9 +126,6 @@ namespace TestApp
         Assert.NotEqual(Location.None, diagnostic.Location);
     }
 
-    /// <summary>
-    /// Executes InvalidHandlerSignature_ProducesELM004.
-    /// </summary>
     [Fact]
     public void InvalidHandlerSignature_ProducesELM004()
     {
@@ -165,9 +144,6 @@ namespace TestApp
     public class BadHandler : ICommandHandler<MyCommand, int>
     {
         // Wrong return type
-        /// <summary>
-        /// Executes Handle.
-        /// </summary>
         public Task<int> Handle(MyCommand command, CancellationToken cancellationToken)
         {
             return Task.FromResult(42);
@@ -185,7 +161,6 @@ namespace TestApp
         Assert.Contains(diagnostics, d => d.Id == "ELM001" && d.GetMessage() == "No handler found for TestApp.MyCommand");
     }
 
-    // ─── Fase 1 — Tests faltantes ─────────────────────────────────────────────
 
     /// <summary>
     /// Verifies that a query without a handler produces an ELM001 diagnostic with a valid location.
@@ -235,9 +210,6 @@ namespace TestApp
     /// </summary>
     public class Handler1 : IQueryHandler<MyQuery, int>
     {
-        /// <summary>
-        /// Executes Handle.
-        /// </summary>
         public ValueTask<int> Handle(MyQuery query, CancellationToken ct) => new(1);
     }
 
@@ -246,9 +218,6 @@ namespace TestApp
     /// </summary>
     public class Handler2 : IQueryHandler<MyQuery, int>
     {
-        /// <summary>
-        /// Executes Handle.
-        /// </summary>
         public ValueTask<int> Handle(MyQuery query, CancellationToken ct) => new(2);
     }
 }
@@ -286,9 +255,6 @@ namespace TestApp
     /// </summary>
     public class MyCommandHandler : ICommandHandler<MyCommand, int>
     {
-        /// <summary>
-        /// Executes Handle.
-        /// </summary>
         public ValueTask<int> Handle(MyCommand command, CancellationToken ct) => new(42);
     }
 
@@ -297,9 +263,6 @@ namespace TestApp
     /// </summary>
     public class BadBehavior<TRequest, TResponse, TExtra> : IPipelineBehavior<TRequest, TResponse>
     {
-        /// <summary>
-        /// Executes Handle.
-        /// </summary>
         public ValueTask<TResponse> Handle<TNext>(TRequest request, TNext next, CancellationToken cancellationToken)
             where TNext : struct, INext<TResponse>
             => next.InvokeAsync();
@@ -335,9 +298,6 @@ namespace TestApp
     /// </summary>
     public class MyCommandHandler : ICommandHandler<MyCommand, int>
     {
-        /// <summary>
-        /// Executes Handle.
-        /// </summary>
         public ValueTask<int> Handle(MyCommand command, CancellationToken ct) => new(42);
     }
 
@@ -350,9 +310,6 @@ namespace TestApp
     /// </summary>
     public class MyQueryHandler : IQueryHandler<MyQuery, string>
     {
-        /// <summary>
-        /// Executes Handle.
-        /// </summary>
         public ValueTask<string> Handle(MyQuery query, CancellationToken ct) => new(""result"");
     }
 }
@@ -406,9 +363,6 @@ namespace TestApp
     /// </summary>
     public class MyCommandHandler : ICommandHandler<MyCommand, int>
     {
-        /// <summary>
-        /// Executes Handle.
-        /// </summary>
         public ValueTask<int> Handle(MyCommand command, CancellationToken ct) => new(42);
     }
 }

@@ -7,7 +7,6 @@ using EricksonLopez.Mediator;
 
 namespace Sample.Levels.Level5_Processing;
 
-// --- 1. Heavy Async Processing Command ---
 
 /// <summary>Represents a command to process a batch of data items.</summary>
 /// <param name="BatchId">The unique identifier of the batch.</param>
@@ -27,7 +26,6 @@ public sealed class ProcessBatchDataCommandHandler : ICommandHandler<ProcessBatc
     }
 }
 
-// --- 2. Notification with Concurrent Parallel Strategy ---
 
 /// <summary>Represents a notification event published when real-time inventory levels change.</summary>
 /// <param name="ProductId">The unique identifier of the product.</param>
@@ -100,4 +98,19 @@ public static class Demo
 
         Console.WriteLine("--------------------------------------------------------------------------------\n");
     }
+}
+
+/// <summary>
+/// <see cref="ILevel"/> adapter for Level 05.
+/// </summary>
+public sealed class Level05(IMediator mediator) : ILevel
+{
+    /// <inheritdoc/>
+    public int LevelNumber => 5;
+
+    /// <inheritdoc/>
+    public string Title => "Execution Mechanics, Async Batching & Parallel Publish";
+
+    /// <inheritdoc/>
+    public Task RunAsync() => Demo.RunAsync(mediator);
 }

@@ -96,25 +96,49 @@ EricksonLopez.Mediator.IStreamRequestHandler<TRequest, TResponse>
 EricksonLopez.Mediator.IStreamRequestHandler<TRequest, TResponse>.Handle(TRequest request, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<TResponse>!
 EricksonLopez.Mediator.ISender.CreateStream<TResponse>(EricksonLopez.Mediator.IStreamRequest<TResponse>! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<TResponse>!
 EricksonLopez.Mediator.HealthChecks.MediatorHealthCheck
-EricksonLopez.Mediator.HealthChecks.MediatorHealthCheck.CheckHealthAsync(Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult>
+EricksonLopez.Mediator.HealthChecks.MediatorHealthCheck.CheckHealthAsync(Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult>!
 EricksonLopez.Mediator.HealthChecks.MediatorHealthCheck.MediatorHealthCheck(EricksonLopez.Mediator.ISender? sender = null) -> void
 EricksonLopez.Mediator.MediatorHealthCheckExtensions
-EricksonLopez.Mediator.MediatorHealthCheckExtensions.AddMediatorHealthCheck(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static EricksonLopez.Mediator.MediatorHealthCheckExtensions.AddMediatorHealthCheck(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 EricksonLopez.Mediator.IRequest
 EricksonLopez.Mediator.IRequest<TResponse>
-EricksonLopez.Mediator.IRequestHandler<in TRequest> where TRequest : EricksonLopez.Mediator.IRequest<EricksonLopez.Mediator.Unit>
-EricksonLopez.Mediator.IRequestHandler<in TRequest, TResponse>
-EricksonLopez.Mediator.IRequestHandler<in TRequest, TResponse>.Handle(TRequest request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+EricksonLopez.Mediator.IRequestHandler<TRequest>
+EricksonLopez.Mediator.IRequestHandler<TRequest, TResponse>
+EricksonLopez.Mediator.IRequestHandler<TRequest, TResponse>.Handle(TRequest request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
 EricksonLopez.Mediator.Unit
+EricksonLopez.Mediator.Unit.Unit() -> void
 EricksonLopez.Mediator.Unit.CompareTo(EricksonLopez.Mediator.Unit other) -> int
 EricksonLopez.Mediator.Unit.Equals(EricksonLopez.Mediator.Unit other) -> bool
-EricksonLopez.Mediator.Unit.Equals(object? obj) -> bool
-EricksonLopez.Mediator.Unit.GetHashCode() -> int
-EricksonLopez.Mediator.Unit.ToString() -> string!
-static EricksonLopez.Mediator.Unit.Value.get -> ref readonly EricksonLopez.Mediator.Unit
+override EricksonLopez.Mediator.Unit.Equals(object? obj) -> bool
+override EricksonLopez.Mediator.Unit.GetHashCode() -> int
+override EricksonLopez.Mediator.Unit.ToString() -> string!
+static EricksonLopez.Mediator.Unit.Value.get -> EricksonLopez.Mediator.Unit
 static EricksonLopez.Mediator.Unit.operator !=(EricksonLopez.Mediator.Unit first, EricksonLopez.Mediator.Unit second) -> bool
 static EricksonLopez.Mediator.Unit.operator <(EricksonLopez.Mediator.Unit left, EricksonLopez.Mediator.Unit right) -> bool
 static EricksonLopez.Mediator.Unit.operator <=(EricksonLopez.Mediator.Unit left, EricksonLopez.Mediator.Unit right) -> bool
 static EricksonLopez.Mediator.Unit.operator ==(EricksonLopez.Mediator.Unit first, EricksonLopez.Mediator.Unit second) -> bool
 static EricksonLopez.Mediator.Unit.operator >(EricksonLopez.Mediator.Unit left, EricksonLopez.Mediator.Unit right) -> bool
 static EricksonLopez.Mediator.Unit.operator >=(EricksonLopez.Mediator.Unit left, EricksonLopez.Mediator.Unit right) -> bool
+EricksonLopez.Mediator.Behaviors.MaxRecursionDepthBehavior<TRequest, TResponse>
+const EricksonLopez.Mediator.Behaviors.MaxRecursionDepthBehavior<TRequest, TResponse>.DefaultMaxDepth = 64 -> int
+EricksonLopez.Mediator.Behaviors.MaxRecursionDepthBehavior<TRequest, TResponse>.Handle<TNext>(TRequest request, TNext next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+EricksonLopez.Mediator.Behaviors.MaxRecursionDepthBehavior<TRequest, TResponse>.MaxDepth.get -> int
+EricksonLopez.Mediator.Behaviors.MaxRecursionDepthBehavior<TRequest, TResponse>.MaxDepth.init -> void
+EricksonLopez.Mediator.Behaviors.MaxRecursionDepthBehavior<TRequest, TResponse>.MaxRecursionDepthBehavior() -> void
+EricksonLopez.Mediator.Behaviors.MaxRecursionDepthBehavior<TRequest, TResponse>.MaxRecursionDepthBehavior(int maxDepth) -> void
+EricksonLopez.Mediator.Behaviors.MediatorRecursionContext
+static EricksonLopez.Mediator.Behaviors.MediatorRecursionContext.CurrentDepth.get -> int
+static EricksonLopez.Mediator.Behaviors.MediatorRecursionContext.Depth.get -> int
+static EricksonLopez.Mediator.Behaviors.MediatorRecursionContext.Reset() -> void
+EricksonLopez.Mediator.MediatorRecursionException
+EricksonLopez.Mediator.MediatorRecursionException.CurrentDepth.get -> int
+EricksonLopez.Mediator.MediatorRecursionException.MaxDepth.get -> int
+EricksonLopez.Mediator.MediatorRecursionException.MediatorRecursionException(int maxDepth, int currentDepth, System.Type? requestType = null) -> void
+EricksonLopez.Mediator.MediatorRecursionException.MediatorRecursionException(string! message) -> void
+EricksonLopez.Mediator.MediatorRecursionException.MediatorRecursionException(string! message, System.Exception! innerException) -> void
+EricksonLopez.Mediator.MediatorRecursionException.RequestType.get -> System.Type?
+EricksonLopez.Mediator.NotificationOrderAttribute
+EricksonLopez.Mediator.NotificationOrderAttribute.NotificationOrderAttribute(int order) -> void
+EricksonLopez.Mediator.NotificationOrderAttribute.Order.get -> int
+static EricksonLopez.Mediator.StaticMediator.Freeze() -> void
+static EricksonLopez.Mediator.StaticMediator.IsFrozen.get -> bool

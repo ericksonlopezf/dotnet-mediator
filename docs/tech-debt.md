@@ -8,10 +8,10 @@ This registry tracks verified architectural, pipeline, and structural technical 
 
 | Category | Open Items | Status | Primary Impact Area |
 |---|:---:|:---:|---|
-| **CI/CD Pipeline Integrity** | 2 | Actionable | Package release completeness and CI run duration |
-| **Architectural Deprecations** | 2 | Scheduled v2.0 | API surface modernization (ADR-036, StaticMediator) |
-| **Code Style & Structure** | 2 | Non-Breaking | Single Responsibility Principle per file |
-| **Total Tracked Items** | **6** | — | — |
+| **CI/CD Pipeline Integrity** | 0 | Resolved (v3.0.0) | Package release completeness and CI run duration |
+| **Architectural Deprecations** | 0 | Resolved (v3.0.0) | `EricksonLopez.Mediator.Polly` and `[Obsolete]` removed (`ADR-036`) |
+| **Code Style & Structure** | 0 | Resolved (v3.0.0) | Strict `Count == 1` type per file enforced across `src/` |
+| **Total Tracked Items** | **0 Open (6 Resolved)** | — | — |
 
 ---
 

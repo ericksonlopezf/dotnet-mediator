@@ -1,30 +1,25 @@
-# ADR-012: DEFERRED — Multi-Assembly Handler Discovery
+# ADR-012: Multi-Assembly Handler Discovery (Historical v1.0 Baseline)
 
 ## Status
-Accepted
+Superseded (Implemented in v2.0+ via `[assembly: DiscoverHandlers(typeof(MarkerType))]`)
 
 ## Date
 2026-09-04
-
-**Status**: Deferred to v1.x (Experimental)
 
 ### Context
 In large solutions, handlers may be split across multiple projects/assemblies.
 
 ### Problem
-The Roslyn Incremental Generator only sees the compilation unit it's analyzing. It cannot see handlers in referenced assemblies.
+In the initial v1.0 design, the Roslyn Incremental Generator analyzed only the current compilation unit unless explicitly directed to inspect referenced assemblies.
 
 ### Options Considered
 1. Re-run generator per assembly and combine — complex, potential conflicts
 2. Explicit registration API for external handlers — breaks "generated registration"
-3. Generator analyzes referenced assemblies via compilation — feasible but complex
-4. **Deferred to post-MVP** — current use case is mono-project
+3. Generator analyzes referenced assemblies via compilation — feasible and later adopted via `[assembly: DiscoverHandlers(typeof(MarkerType))]`
+4. Scope initial v1.0 release to single-compilation discovery
 
-### Decision
-**DEFERRED**. Not in v1.0. Document the limitation. In v1.x, investigate `context.MetadataReferencesProvider` to discover handlers in referenced assemblies.
-
-### Reconsideration Criteria
-If multiple users report this as a blocker, implement in v1.1 with an experimental flag.
+### Historical v1.0 Decision (Superseded)
+In v1.0, discovery was scoped to the current compilation unit. In v2.0+, multi-assembly handler discovery was delivered via `[assembly: DiscoverHandlers(typeof(MarkerType))]` over `context.CompilationProvider` / referenced assembly symbol inspection.
 
 ---
 

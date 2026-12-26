@@ -3,6 +3,7 @@
   "release-type": "simple",
   "bump-minor-pre-major": true,
   "bump-patch-for-minor-pre-major": true,
+  "skip-changelog": true,
   "changelog-sections": [
     { "type": "feat",     "section": "✨ Features",          "hidden": false },
     { "type": "fix",      "section": "🐛 Bug Fixes",         "hidden": false },
@@ -27,8 +28,17 @@
     ".": {
       "release-type": "simple",
       "package-name": "EricksonLopez.Mediator",
+      "release-as": "3.0.0",
+      "skip-changelog": true,
       "changelog-path": "CHANGELOG.md",
-      "component": "core"
+      "component": "core",
+      "extra-files": [
+        {
+          "type": "xml",
+          "path": "Directory.Build.props",
+          "xpath": "/Project/PropertyGroup/VersionPrefix"
+        }
+      ]
     }
   },
   "pull-request-title-pattern": "chore(release): release ${version}",

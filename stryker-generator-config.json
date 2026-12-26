@@ -1,8 +1,8 @@
 {
   "stryker-config": {
-    "project": "EricksonLopez.Mediator.Generator.csproj",
+    "project": "src/EricksonLopez.Mediator.Generator/EricksonLopez.Mediator.Generator.csproj",
     "test-projects": [
-      "EricksonLopez.Mediator.Generator.Tests.csproj"
+      "tests/EricksonLopez.Mediator.Generator.Tests/EricksonLopez.Mediator.Generator.Tests.csproj"
     ],
     "mutate": [
       "**/*.cs",
@@ -13,7 +13,7 @@
     ],
     "concurrency": 2,
     "coverage-analysis": "off",
-    "additional-timeout": 30000,
+    "additional-timeout": 5000,
     "thresholds": {
       "high": 100,
       "low": 98,

@@ -44,7 +44,7 @@ Every push and pull request runs `tests/EricksonLopez.Mediator.AotSmokeTest/Eric
 ## 4. Benchmark Regression Quality Gate
 
 Enforced via `scripts/verify-benchmark-gate.ps1` in `benchmarks.yml` and `weekly-benchmarks.yml`:
-- **Heap Invariant (Zero-Allocation)**: Hot-path combinators matching `^(Bind|Map|Tap|ValidateAll|Success|Failure|ZeroAlloc|.*_TState.*)` must strictly allocate `0 B` heap memory.
+- **Heap Invariant (Zero-Allocation)**: Hot-path request dispatch operations matching `^(SendCommand.*|SendQuery.*|DirectCall)` must strictly allocate `0 B` managed heap memory.
 - **Latency Threshold**: Mean execution latency must not regress by more than `+5.0%` compared to `benchmarks/results/baseline.json`.
 - Automated regression reports are published directly as GitHub Actions step summaries.
 
@@ -52,7 +52,7 @@ Enforced via `scripts/verify-benchmark-gate.ps1` in `benchmarks.yml` and `weekly
 
 ## 5. Code Coverage, SonarCloud & Mutation Gates
 
-- **Unit Testing Pass Rate**: 100% pass rate required across all target frameworks (.NET 8.0, .NET 9.0, .NET 10.0).
+- **Unit Testing Pass Rate**: 100% pass rate required across all test suites on .NET 10.0 LTS (`net10.0`).
 - **Code Coverage**: Collected via `coverlet.collector` (OpenCover format) and uploaded to Codecov with per-PR quality status checks.
 - **Static Code Analysis**: Integrated with SonarCloud via `dotnet-sonarscanner` in `dotnet-build-test.yml`.
 - **Mutation Testing Gate (Stryker.NET)**:

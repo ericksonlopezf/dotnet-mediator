@@ -1,0 +1,54 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dotnet/BenchmarkDotNet/master/docs/guide/reports.md",
+  "SchemaVersion": "1.0",
+  "GeneratedAt": "2026-11-05T00:00:00Z",
+  "Description": "Canonical zero-allocation and latency performance baseline for dotnet-mediator",
+  "ZeroAllocPattern": "^(Bind|Map|Tap|ValidateAll|Success|Failure|ZeroAlloc|Span|Stackalloc|TryFormat|.*_TState.*)",
+  "Benchmarks": {
+    "DirectCall": {
+      "MeanNs": 0.60,
+      "AllocatedBytes": 0,
+      "ZeroAlloc": true
+    },
+    "SendCommand_NoBehaviors": {
+      "MeanNs": 21.04,
+      "AllocatedBytes": 0,
+      "ZeroAlloc": true
+    },
+    "SendQuery_NoBehaviors": {
+      "MeanNs": 15.81,
+      "AllocatedBytes": 0,
+      "ZeroAlloc": true
+    },
+    "SendCommand_OneBehavior": {
+      "MeanNs": 47.19,
+      "AllocatedBytes": 0,
+      "ZeroAlloc": true
+    },
+    "SendCommand_FiveBehaviors": {
+      "MeanNs": 183.93,
+      "AllocatedBytes": 0,
+      "ZeroAlloc": true
+    },
+    "PublishNotification_OneHandler": {
+      "MeanNs": 41.37,
+      "AllocatedBytes": 24,
+      "ZeroAlloc": false
+    },
+    "PublishNotification_FiveHandlers": {
+      "MeanNs": 199.87,
+      "AllocatedBytes": 120,
+      "ZeroAlloc": false
+    },
+    "PublishNotification_Parallel": {
+      "MeanNs": 183.95,
+      "AllocatedBytes": 192,
+      "ZeroAlloc": false
+    },
+    "NestedSend": {
+      "MeanNs": 71.73,
+      "AllocatedBytes": 24,
+      "ZeroAlloc": false
+    }
+  }
+}

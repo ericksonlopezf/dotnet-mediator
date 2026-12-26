@@ -6,7 +6,6 @@ using EricksonLopez.Mediator;
 
 namespace Sample.Levels.Level10_EnterpriseArchitecture;
 
-// --- 1. Domain & Microservice Contracts ---
 
 /// <summary>Represents a command executed within a serverless runtime environment.</summary>
 /// <param name="Payload">The payload string to process.</param>
@@ -36,7 +35,6 @@ public sealed class ServerlessStatusQueryHandler : IQueryHandler<ServerlessStatu
     }
 }
 
-// --- 2. Multi-Layer Enterprise Event ---
 
 /// <summary>Represents a domain event across an enterprise architecture.</summary>
 /// <param name="AggregateId">The unique identifier of the source aggregate.</param>
@@ -88,6 +86,10 @@ public static class Demo
         StaticMediator.RegisterQueryHandler(new ServerlessStatusQueryHandler());
         StaticMediator.RegisterNotificationHandler(new ServerlessEventAuditHandler());
 
+        // Freeze registrations to guarantee runtime immutability (subsequent registrations throw ELM015)
+        StaticMediator.Freeze();
+        Console.WriteLine($"   -> StaticMediator.Freeze() invoked (IsFrozen: {StaticMediator.IsFrozen})");
+
         // Direct and strongly typed static invocation
         var cmdRes = await StaticMediator.SendCommand<ServerlessProcessCommand, string>(
             new ServerlessProcessCommand("cold-start-elimination"), CancellationToken.None);
@@ -111,6 +113,21 @@ public static class Demo
 
         Console.WriteLine("--------------------------------------------------------------------------------\n");
     }
+}
+
+/// <summary>
+/// <see cref="ILevel"/> adapter for Level 10.
+/// </summary>
+public sealed class Level10(IMediator mediator) : ILevel
+{
+    /// <inheritdoc/>
+    public int LevelNumber => 10;
+
+    /// <inheritdoc/>
+    public string Title => "Enterprise Reference Architecture & StaticMediator";
+
+    /// <inheritdoc/>
+    public Task RunAsync() => Demo.RunAsync(mediator);
 }
 
 /// <summary>Represents a serverless domain event demonstrating static notification publishing.</summary>

@@ -1,3 +1,4 @@
+# Copyright © Erickson Lopez. MIT License.
 name: Benchmarks (Baseline Capture)
 
 # ─── Purpose ─────────────────────────────────────────────────────────────────
@@ -41,6 +42,9 @@ env:
   DOTNET_NOLOGO: true
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
 
+permissions:
+  contents: read
+
 jobs:
   benchmark:
     name: Performance Benchmarks
@@ -49,20 +53,6 @@ jobs:
       contents: write
     timeout-minutes: 60
 
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: Mediator_user
-          POSTGRES_PASSWORD: Mediator_password
-          POSTGRES_DB: Mediator_db
-        ports:
-          - 5432:5432
-      rabbitmq:
-        image: rabbitmq:3-management-alpine
-        ports:
-          - 5672:5672
-
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -70,20 +60,10 @@ jobs:
           ref: ${{ github.head_ref || github.ref_name }}
 
       - name: Setup .NET (multi-version for cross-TFM benchmarks)
-        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: |
-            8.0.x
-            9.0.x
             10.0.x
-
-      - name: Restore Strong Name key
-        env:
-          SNK_KEY: ${{ secrets.SNK_KEY }}
-        run: |
-          if [ -n "$SNK_KEY" ]; then
-            echo "$SNK_KEY" | tr -d '\n\r ' | base64 --decode > EricksonLopez.Mediator.snk
-          fi
 
       - name: Restore dependencies
         run: dotnet restore EricksonLopez.Mediator.slnx
@@ -95,22 +75,24 @@ jobs:
         run: mkdir -p benchmarks/results
 
       # ─── Run BenchmarkDotNet ─────────────────────────────────────────────
-      # --runtimes net8.0 net9.0 net10.0: runs each benchmark on all target frameworks
+      # --runtimes net10.0: runs each benchmark on all target frameworks
       # --job short: 3 warmup + 3 measurement iterations for fast CI runs
       # --exporters json markdown: exports both machine-readable and human-readable results
       # --artifacts ./benchmarks/results: writes reports directly to the tracked directory
       - name: Run benchmarks
-        run: >
-          dotnet run
-          --project benchmarks/EricksonLopez.Mediator.Benchmarks/EricksonLopez.Mediator.Benchmarks.csproj
-          --configuration Release
-          --framework net10.0
-          --
-          --filter "${{ inputs.benchmark-filter || '*' }}"
-          --job short
-          --runtimes net8.0 net9.0 net10.0
-          --exporters json markdown
-          --artifacts ./benchmarks/results
+        env:
+          BENCHMARK_FILTER: ${{ inputs.benchmark-filter || '*' }}
+        run: |
+          dotnet run \
+            --project benchmarks/EricksonLopez.Mediator.Benchmarks/EricksonLopez.Mediator.Benchmarks.csproj \
+            --configuration Release \
+            --framework net10.0 \
+            -- \
+            --filter "$BENCHMARK_FILTER" \
+            --job short \
+            --runtimes net10.0 \
+            --exporters json markdown \
+            --artifacts ./benchmarks/results
 
       - name: Sync Benchmark Results
         if: always()
@@ -122,7 +104,7 @@ jobs:
 
       - name: Upload benchmark results as artifact
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: benchmark-results-${{ github.run_id }}
           path: benchmarks/results/
@@ -134,6 +116,8 @@ jobs:
       # tracked in version control and visible without downloading artifacts.
       - name: Commit benchmark results
         if: ${{ inputs.commit-results == 'true' && success() }}
+        env:
+          BENCHMARK_FILTER: ${{ inputs.benchmark-filter || '*' }}
         run: |
           if [ "${{ github.ref_type }}" = "tag" ]; then
             echo "Skipping benchmark baseline commit: running on a tag (${{ github.ref_name }})."
@@ -154,8 +138,8 @@ jobs:
 
           Run: ${{ github.run_id }}
           Trigger: ${{ github.event_name }} (${{ github.ref_name }})
-          Runtime: .NET 8.0 + .NET 9.0 + .NET 10.0
-          Filter: ${{ inputs.benchmark-filter || '*' }}
+          Runtime: .NET 10.0
+          Filter: $BENCHMARK_FILTER
           "
             git fetch origin "$TARGET_BRANCH"
             git rebase origin/"$TARGET_BRANCH" || true

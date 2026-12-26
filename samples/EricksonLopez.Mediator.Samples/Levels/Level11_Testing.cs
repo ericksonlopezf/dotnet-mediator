@@ -9,13 +9,9 @@ using EricksonLopez.Mediator.Testing;
 
 namespace Sample.Levels.Level11_Testing;
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Domain contracts used exclusively in this testing showcase
-// ─────────────────────────────────────────────────────────────────────────────
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Domain contracts used exclusively in this testing showcase
-// ─────────────────────────────────────────────────────────────────────────────
 
 /// <summary>Represents a command to place a customer order.</summary>
 /// <param name="ProductId">The product identifier.</param>
@@ -39,12 +35,10 @@ public sealed record OrderConfirmedEvent(Guid OrderId) : INotification;
 /// <param name="ProductId">The unique identifier of the product.</param>
 public sealed record PriceHistoryStreamRequest(string ProductId) : IStreamRequest<decimal>;
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Stub handlers — required by the Roslyn Source Generator (ELM001/006/009).
 // At runtime these handlers are NOT invoked because FakeMediator is used
 // for all dispatch in this level. They exist only to pass compile-time
 // handler-discovery checks enforced by the Generator.
-// ─────────────────────────────────────────────────────────────────────────────
 
 /// <summary>Stub handler satisfying the compile-time generator requirement for <see cref="PlaceOrderCommand"/>.</summary>
 internal sealed class PlaceOrderCommandHandler : ICommandHandler<PlaceOrderCommand, OrderReceipt>
@@ -83,9 +77,7 @@ internal sealed class PriceHistoryStreamRequestHandler : IStreamRequestHandler<P
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // INotificationBehavior<TNotification> — cross-cutting notification pipeline
-// ─────────────────────────────────────────────────────────────────────────────
 
 /// <summary>
 /// Represents a logging behavior that wraps the notification pipeline.
@@ -109,9 +101,7 @@ public sealed class NotificationLoggingBehavior<TNotification> : INotificationBe
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // DelegateNext<TResponse> — unit-testing IPipelineBehavior without DI
-// ─────────────────────────────────────────────────────────────────────────────
 
 /// <summary>
 /// Demonstrates both constructors of <see cref="DelegateNext{TResponse}"/>:
@@ -150,7 +140,7 @@ internal static class DelegateNextExamples
 }
 
 /// <summary>
-/// Represents a minimal request used for isolated behavior unit tests.
+/// Represents a minimal request for isolated behavior unit tests.
 /// </summary>
 /// <param name="Payload">The payload string associated with the request.</param>
 public sealed record DummyRequest(string Payload) : ICommand<string>;
@@ -163,7 +153,7 @@ internal sealed class DummyRequestHandler : ICommandHandler<DummyRequest, string
         => ValueTask.FromResult("STUB");
 }
 
-/// <summary>Represents a minimal behavior used for DelegateNext unit-test demonstrations.</summary>
+/// <summary>Represents a minimal behavior for DelegateNext unit-test demonstrations.</summary>
 /// <typeparam name="TRequest">The type of request being handled.</typeparam>
 /// <typeparam name="TResponse">The type of response returned by the pipeline.</typeparam>
 public sealed class LoggingPipelineBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
@@ -179,9 +169,7 @@ public sealed class LoggingPipelineBehavior<TRequest, TResponse> : IPipelineBeha
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // DelegateNext (non-generic, for INotificationBehavior)
-// ─────────────────────────────────────────────────────────────────────────────
 
 /// <summary>
 /// Demonstrates both constructors of the non-generic <see cref="DelegateNext"/>:
@@ -217,9 +205,7 @@ internal static class DelegateNextNotificationExamples
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // FakeMediator — Complete API surface demonstration
-// ─────────────────────────────────────────────────────────────────────────────
 
 /// <summary>
 /// Demonstrates testing capabilities covering <see cref="FakeMediator"/> and <see cref="DelegateNext"/>.
@@ -245,7 +231,6 @@ public static class Demo
         Console.WriteLine("--------------------------------------------------------------------------------\n");
     }
 
-    // ─── 1. INotificationBehavior<TNotification> ─────────────────────────────
 
     private static async Task DemonstrateINotificationBehavior()
     {
@@ -265,7 +250,6 @@ public static class Demo
         Console.WriteLine();
     }
 
-    // ─── 2. DelegateNext<TResponse> — both constructors ──────────────────────
 
     private static async Task DemonstrateDelegateNextGeneric()
     {
@@ -275,7 +259,6 @@ public static class Demo
         Console.WriteLine();
     }
 
-    // ─── 3. DelegateNext (non-generic) — both constructors ───────────────────
 
     private static async Task DemonstrateDelegateNextNonGeneric()
     {
@@ -285,7 +268,6 @@ public static class Demo
         Console.WriteLine();
     }
 
-    // ─── 4. FakeMediator — all Setup overloads ────────────────────────────────
 
     private static async Task DemonstrateFakeMediatorAllOverloads()
     {
@@ -359,7 +341,6 @@ public static class Demo
         }
     }
 
-    // ─── 5. FakeMediator — all assertion methods and history queries ───────────
 
     private static async Task DemonstrateFakeMediatorAssertions()
     {
@@ -410,7 +391,6 @@ public static class Demo
         Console.WriteLine();
     }
 
-    // ─── 6. FakeMediator.Reset() ──────────────────────────────────────────────
 
     private static async Task DemonstrateFakeMediatorReset()
     {
@@ -430,7 +410,6 @@ public static class Demo
         Console.WriteLine();
     }
 
-    // ─── 7. FakeAssertionException ────────────────────────────────────────────
 
     private static Task DemonstrateFakeAssertionException()
     {
@@ -473,4 +452,19 @@ internal sealed class FlakyNotificationStubHandler : INotificationHandler<FlakyN
     /// <inheritdoc />
     public ValueTask Handle(FlakyNotification notification, CancellationToken cancellationToken)
         => ValueTask.CompletedTask;
+}
+
+/// <summary>
+/// <see cref="ILevel"/> adapter for Level 11.
+/// </summary>
+public sealed class Level11 : ILevel
+{
+    /// <inheritdoc/>
+    public int LevelNumber => 11;
+
+    /// <inheritdoc/>
+    public string Title => "Unit Testing Doubles (FakeMediator, DelegateNext & INotificationBehavior)";
+
+    /// <inheritdoc/>
+    public Task RunAsync() => Demo.RunAsync();
 }

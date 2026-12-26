@@ -1,8 +1,8 @@
 {
   "stryker-config": {
-    "project": "EricksonLopez.Mediator.RateLimiting.csproj",
+    "project": "src/EricksonLopez.Mediator.RateLimiting/EricksonLopez.Mediator.RateLimiting.csproj",
     "test-projects": [
-      "EricksonLopez.Mediator.RateLimiting.Tests.csproj"
+      "tests/EricksonLopez.Mediator.RateLimiting.Tests/EricksonLopez.Mediator.RateLimiting.Tests.csproj"
     ],
     "mutate": [
       "**/*.cs",

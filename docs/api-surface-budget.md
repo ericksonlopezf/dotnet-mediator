@@ -6,8 +6,8 @@
 |---|---|---|---|
 | `EricksonLopez.Mediator` | **< 60 KB** | **<= 25 Types** | **0 B** |
 | `EricksonLopez.Mediator.Generator` | **< 300 KB** | **<= 5 Internal Types** | **N/A (Compile-time)** |
-| `EricksonLopez.Mediator.FluentValidation` | **< 40 KB** | **<= 8 Types** | **0 B (Success path)** |
-| `EricksonLopez.Mediator.Polly` | **< 45 KB** | **<= 6 Types** | **0 B** |
+| `EricksonLopez.Validation` | **< 25 KB** | **<= 6 Types** | **0 B** |
+| `EricksonLopez.Mediator.FluentValidation` | **< 40 KB** | **<= 10 Types** | **0 B (Success path)** |
 | `EricksonLopez.Mediator.OpenTelemetry` | **< 45 KB** | **<= 6 Types** | **0 B** |
 | `EricksonLopez.Mediator.RateLimiting` | **< 40 KB** | **<= 6 Types** | **0 B** |
 | `EricksonLopez.Mediator.Result` | **< 30 KB** | **<= 6 Types** | **0 B** |
@@ -18,4 +18,4 @@
 
 ## 2. Dependency Invariance
 - `EricksonLopez.Mediator` has **0 external NuGet dependencies** (depends only on core BCL).
-- Middleware packages depend solely on their dedicated official abstractions (`Polly.Core`, `OpenTelemetry.Api`, `FluentValidation`).
+- Middleware packages depend solely on their dedicated official abstractions (`OpenTelemetry.Api`, `FluentValidation`, `EricksonLopez.Validation`, `EricksonLopez.Caching`, `EricksonLopez.Result`).

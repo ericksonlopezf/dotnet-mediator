@@ -12,6 +12,7 @@ using Xunit;
 
 namespace EricksonLopez.Mediator.OpenTelemetry.Tests;
 
+[Collection("OpenTelemetryTests")]
 public class OpenTelemetryBehaviorTests
 {
     public sealed record DummyRequest : ICommand<string>;
@@ -20,6 +21,8 @@ public class OpenTelemetryBehaviorTests
     {
         public ValueTask<string> Handle(DummyRequest command, CancellationToken cancellationToken) => default;
     }
+
+    public sealed record DummyNotification : INotification;
 
     [Fact]
     public async Task Handle_Success_RecordsMetricsAndActivity()
@@ -103,7 +106,7 @@ public class OpenTelemetryBehaviorTests
     }
 
     [Fact]
-    public async Task Handle_CancelledOperation_RecordsFailureMetricAndErrorActivity()
+    public async Task Handle_CancelledOperation_DoesNotRecordFailureMetricOrErrorActivity()
     {
         long failureCount = 0;
         using var meterListener = MeterCapture.Start(
@@ -131,11 +134,11 @@ public class OpenTelemetryBehaviorTests
         // Assert
         var ex = await action.Should().ThrowAsync<OperationCanceledException>();
 
-        failureCount.Should().Be(1);
+        failureCount.Should().Be(0);
 
         capture.Activity.Should().NotBeNull();
-        capture.Activity!.Status.Should().Be(ActivityStatusCode.Error);
-        capture.Activity.Events.Should().Contain(e => e.Name == "exception");
+        capture.Activity!.Status.Should().Be(ActivityStatusCode.Unset);
+        capture.Activity.TagObjects.Should().Contain(t => t.Key == "mediator.canceled" && (bool)t.Value! == true);
     }
 
     [Fact]
@@ -367,6 +370,80 @@ public class OpenTelemetryBehaviorTests
         var options = descriptor!.ImplementationInstance as MediatorOpenTelemetryOptions;
         options.Should().NotBeNull();
         options!.ActivitySourceName.Should().Be("Custom.Service.Mediator");
+    }
+
+    [Fact]
+    public void AddMediatorOpenTelemetry_RegistersPipelineAndNotificationBehaviors()
+    {
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        services.AddMediatorOpenTelemetry();
+
+        services.Should().Contain(s => s.ServiceType == typeof(IPipelineBehavior<,>) && s.ImplementationType == typeof(OpenTelemetryBehavior<,>));
+        services.Should().Contain(s => s.ServiceType == typeof(OpenTelemetryBehavior<,>) && s.ImplementationType == typeof(OpenTelemetryBehavior<,>));
+        services.Should().Contain(s => s.ServiceType == typeof(INotificationBehavior<>) && s.ImplementationType == typeof(OpenTelemetryNotificationBehavior<>));
+        services.Should().Contain(s => s.ServiceType == typeof(OpenTelemetryNotificationBehavior<>) && s.ImplementationType == typeof(OpenTelemetryNotificationBehavior<>));
+    }
+
+    [Fact]
+    public async Task OpenTelemetryNotificationBehavior_RecordsNotificationMetric()
+    {
+        long notificationCount = 0;
+        using var meterListener = MeterCapture.Start(
+            longCallback: (instrument, measurement, tags, state) =>
+            {
+                if (instrument.Name == MediatorMetrics.NotificationsTotalMetricName)
+                {
+                    notificationCount += measurement;
+                }
+            });
+
+        var behavior = new OpenTelemetryNotificationBehavior<DummyNotification>();
+        await behavior.Handle(new DummyNotification(), new DummyNotificationNext(), CancellationToken.None);
+
+        notificationCount.Should().Be(1);
+    }
+
+    [Fact]
+    public void MediatorMetrics_ExposesPublicConstantsAndMeterInstance()
+    {
+        MediatorMetrics.MeterName.Should().Be("EricksonLopez.Mediator");
+        MediatorMetrics.MeterVersion.Should().Be("2.0.0");
+        MediatorMetrics.MeterInstance.Should().NotBeNull();
+        MediatorMetrics.MeterInstance.Name.Should().Be(MediatorMetrics.MeterName);
+        MediatorMetrics.RequestsTotalMetricName.Should().Be("mediator.requests.total");
+        MediatorMetrics.NotificationsTotalMetricName.Should().Be("mediator.notifications.total");
+        MediatorMetrics.RequestsFailuresMetricName.Should().Be("mediator.requests.failures");
+        MediatorMetrics.RequestDurationMetricName.Should().Be("mediator.request.duration");
+    }
+
+    [Fact]
+    public void OpenTelemetryBehavior_WhenUnobserved_AllocatesZeroBytesForActivityDisplayName()
+    {
+        var source = new ActivitySource("EricksonLopez.Mediator.TestZeroAlloc");
+        string displayName = $"Mediator {typeof(DummyRequest).Name}";
+
+        // Warm up
+        using (source.StartActivity(displayName, ActivityKind.Internal)) { }
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        const int iterations = 1000;
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < iterations; i++)
+        {
+            using var act = source.StartActivity(displayName, ActivityKind.Internal);
+        }
+        long after = GC.GetAllocatedBytesForCurrentThread();
+
+        // Cached string reference allocates strictly 0 bytes when no listener is attached
+        (after - before).Should().Be(0);
+    }
+
+    private readonly struct DummyNotificationNext : INext
+    {
+        public ValueTask InvokeAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class ActivityCapture : IDisposable

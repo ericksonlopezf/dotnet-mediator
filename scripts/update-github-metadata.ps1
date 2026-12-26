@@ -1,4 +1,4 @@
-# Copyright © Erickson Lopez. MIT License.
+# Copyright (c) Erickson Lopez. MIT License.
 <#
 .SYNOPSIS
     Updates GitHub repository description, website, and topics via GitHub REST API.
@@ -20,7 +20,7 @@ param (
 $ErrorActionPreference = "Stop"
 
 if ([string]::IsNullOrWhiteSpace($Token)) {
-    Write-Host "❌ Error: GitHub Token is required. Provide -Token or set GITHUB_TOKEN environment variable." -ForegroundColor Red
+    Write-Host "[FAIL] Error: GitHub Token is required. Provide -Token or set GITHUB_TOKEN environment variable." -ForegroundColor Red
     Write-Host "   Usage: ./scripts/update-github-metadata.ps1 -Token '<your-token>'" -ForegroundColor Yellow
     exit 1
 }
@@ -68,10 +68,10 @@ $repoBody = @{
 try {
     $repoUri = "https://api.github.com/repos/$Owner/$Repo"
     $response = Invoke-RestMethod -Uri $repoUri -Method Patch -Headers $headers -Body $repoBody -ContentType "application/json"
-    Write-Host "✅ Repository description and homepage updated successfully." -ForegroundColor Green
+    Write-Host "[OK] Repository description and homepage updated successfully." -ForegroundColor Green
 }
 catch {
-    Write-Host "❌ Failed to update repository details: $_" -ForegroundColor Red
+    Write-Host "[FAIL] Failed to update repository details: $_" -ForegroundColor Red
     exit 1
 }
 
@@ -83,12 +83,12 @@ $topicsBody = @{
 try {
     $topicsUri = "https://api.github.com/repos/$Owner/$Repo/topics"
     $response = Invoke-RestMethod -Uri $topicsUri -Method Put -Headers $headers -Body $topicsBody -ContentType "application/json"
-    Write-Host "✅ Repository topics updated successfully ($($topics.Count) topics applied)." -ForegroundColor Green
+    Write-Host "[OK] Repository topics updated successfully ($($topics.Count) topics applied)." -ForegroundColor Green
     Write-Host "   Topics: $($topics -join ', ')" -ForegroundColor Gray
 }
 catch {
-    Write-Host "❌ Failed to update repository topics: $_" -ForegroundColor Red
+    Write-Host "[FAIL] Failed to update repository topics: $_" -ForegroundColor Red
     exit 1
 }
 
-Write-Host "`n🎉 GitHub repository metadata synchronization complete!" -ForegroundColor Green
+Write-Host "`n[DONE] GitHub repository metadata synchronization complete!" -ForegroundColor Green

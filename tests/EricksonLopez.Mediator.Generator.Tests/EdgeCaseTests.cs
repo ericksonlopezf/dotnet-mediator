@@ -320,7 +320,7 @@ namespace MainApp
     [Fact]
     public void PrivateNestedHandlers_AreIgnoredByGenerator_NoCSharp0122()
     {
-        // Regression test for FIND-GEN-NEW-001 (MEGA-AUDIT):
+        // Regression test for FIND-GEN-NEW-001:
         // The generator was discovering private nested handler classes and generating
         // inaccessible DI registrations, causing CS0122 compile errors.
         // Fix: Added accessibility check in MediatorModelBuilder to skip private/protected types.

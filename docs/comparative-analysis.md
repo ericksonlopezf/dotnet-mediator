@@ -13,7 +13,7 @@ This document objectively analyzes `EricksonLopez.Mediator` compared to `MediatR
 | **Native AOT Compliance** | **100% Native AOT Compatible** (0 warnings) | Partial (Relies on MakeGenericType / reflection) | Incompatible with Native AOT (Emits dynamic assembly) |
 | **Compile-Time Safety** | Diagnostics (`ELM001` - `ELM011`) | Runtime `InvalidOperationException` | Startup failure |
 | **Startup Overhead** | **0 ms** (pre-generated at build) | Medium (scanning assemblies via reflection) | High (compiles dynamic code at runtime) |
-| **Multi-Targeting** | `.NET 8.0`, `.NET 9.0`, `.NET 10.0` | `.NET Standard 2.0+`, `.NET 6.0+` | `.NET 8.0+` |
+| **Target Frameworks** | `.NET 10.0 LTS` (`netstandard2.0` Generator) | `.NET Standard 2.0+`, `.NET 6.0+` | `.NET 8.0+` |
 | **Domain Events Support** | Native Sequential / Parallel / Aggregated | Sequential / Parallel | Advanced Messaging |
 | **Result Pattern Support** | First-Class via `IResultFactory<T>` | None (Custom behaviors required) | Built-in |
 | **Observability** | Native OpenTelemetry Meter + Activity | Third-party packages | Built-in OpenTelemetry |

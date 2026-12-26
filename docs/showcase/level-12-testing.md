@@ -1,113 +1,53 @@
-# Level 12: Testing & Test Doubles (`FakeMediator`)
+# Level 12: Vendor-Neutral Validation, Native AOT & Testing
 
-Testing in `EricksonLopez.Mediator` is streamlined through dedicated test doubles in `EricksonLopez.Mediator.Testing`.
-
----
-
-## 1. Unit Testing Handlers Directly
-
-Because handlers implement `ICommandHandler<TCommand, TResponse>` or `IQueryHandler<TQuery, TResponse>`, you can instantiate them directly in unit tests without involving the mediator or service provider:
-
-```csharp
-using System;
-using System.Threading;
-using System.Threading.Tasks;
-using AwesomeAssertions;
-using NSubstitute;
-using Xunit;
-
-public class CreateUserCommandHandlerTests
-{
-    [Fact]
-    public async Task Handle_GivenValidCommand_ShouldPersistUserAndReturnId()
-    {
-        // Arrange
-        var repo = Substitute.For<IUserRepository>();
-        var uow = Substitute.For<IUnitOfWork>();
-        var handler = new CreateUserCommandHandler(repo, uow);
-        
-        var command = new CreateUserCommand("alice", "alice@example.com");
-
-        // Act
-        var resultId = await handler.Handle(command, CancellationToken.None);
-
-        // Assert
-        resultId.Should().NotBeEmpty();
-        await repo.Received(1).AddAsync(Arg.Is<User>(u => u.Username == "alice"), Arg.Any<CancellationToken>());
-        await uow.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
-    }
-}
-```
+This level mirrors [`samples/EricksonLopez.Mediator.Samples/Levels/Level11_Testing.cs`](../../samples/EricksonLopez.Mediator.Samples/Levels/Level11_Testing.cs) and [`Level12_ValidationAndGenerator.cs`](../../samples/EricksonLopez.Mediator.Samples/Levels/Level12_ValidationAndGenerator.cs), demonstrating `EricksonLopez.Validation`, `InputSafetyPipelineBehavior`, Native AOT `JsonSerializerContext`, and reflection-free test doubles (`FakeMediator`, `DelegateNext`, `MediatorPipelineParityVerifier`).
 
 ---
 
-## 2. Using `FakeMediator` for Controller / Endpoint Testing
+## 1. Vendor-Neutral Contracts (`EricksonLopez.Validation`)
 
-The `EricksonLopez.Mediator.Testing` package provides `FakeMediator` — a high-performance in-memory test double for testing caller components without reflection or complex mocking setups:
-
-```csharp
-using System;
-using System.Threading.Tasks;
-using AwesomeAssertions;
-using EricksonLopez.Mediator.Testing;
-using Xunit;
-
-public class UserControllerTests
-{
-    [Fact]
-    public async Task Post_GivenValidRequest_ShouldDispatchCommandAndReturnCreated()
-    {
-        // Arrange
-        var fakeMediator = new FakeMediator();
-        var expectedId = Guid.NewGuid();
-        
-        // Configure stub response using the Func<TCommand, TResponse> overload (sync)
-        fakeMediator.SetupCommand<CreateUserCommand, Guid>(_ => expectedId);
-
-        var controller = new UserController(fakeMediator);
-        var requestDto = new CreateUserRequestDto("alice", "alice@example.com");
-
-        // Act
-        var result = await controller.Post(requestDto);
-
-        // Assert
-        result.Should().BeOfType<CreatedResult>();
-        
-        // Assert dispatched requests using FakeMediator fluent verification:
-        fakeMediator.ShouldHaveReceived<CreateUserCommand>(cmd => cmd.Username == "alice");
-    }
-}
-```
-
----
-
-## 3. Testing Custom Pipeline Behaviors with `DelegateNext`
-
-Test pipeline behaviors in total isolation using `DelegateNext<TResponse>`:
+`EricksonLopez.Validation` provides BCL-only validation primitives (`IValidator<TRequest>`, `ValidationResult`, `ValidationFailure`, `IValidationFailureFactory<TResponse>`) decoupled from FluentValidation:
 
 ```csharp
 using System.Threading;
 using System.Threading.Tasks;
-using AwesomeAssertions;
-using EricksonLopez.Mediator.Testing;
-using Xunit;
+using EricksonLopez.Validation;
 
-public class LoggingBehaviorTests
+public sealed class InvoiceContractValidator : IValidator<CreateInvoiceV3Command>
 {
-    [Fact]
-    public async Task Handle_ShouldWrapInvocationAndReturnInnerResult()
+    public ValueTask<ValidationResult> ValidateAsync(
+        CreateInvoiceV3Command request,
+        CancellationToken cancellationToken = default)
     {
-        // Arrange
-        var logger = Substitute.For<ILogger<LoggingBehavior<PingCommand, string>>>();
-        var behavior = new LoggingBehavior<PingCommand, string>(logger);
-        var command = new PingCommand();
-        var next = new DelegateNext<string>(() => ValueTask.FromResult("PONG"));
+        if (request.Amount <= 0m)
+        {
+            return ValueTask.FromResult(ValidationResult.Failure(
+                new ValidationFailure(nameof(request.Amount), "Amount must be positive.", "Invoice.InvalidAmount", request.Amount)));
+        }
 
-        // Act
-        var result = await behavior.Handle(command, next, CancellationToken.None);
-
-        // Assert
-        result.Should().Be("PONG");
+        return ValueTask.FromResult(ValidationResult.Success);
     }
 }
 ```
+
+---
+
+## 2. Input Safety & Native AOT `JsonSerializerContext`
+
+`InputSafetyScanner` and `InputSafetyPipelineBehavior<TRequest, TResponse>` reject C0 control characters and unsafe markup via `IResultFactory<TResponse>` without throwing exceptions, and showcase DTOs serialize through source-generated `ShowcaseJsonContext`.
+
+---
+
+## 3. Reflection-Free Testing with `FakeMediator`, `DelegateNext`, & `MediatorPipelineParityVerifier`
+
+```csharp
+using System.Threading;
+using EricksonLopez.Mediator.Testing;
+
+var fake = new FakeMediator();
+fake.SetupCommand<PlaceOrderCommand, OrderReceipt>(cmd => new OrderReceipt(System.Guid.NewGuid(), $"ACCEPTED:{cmd.ProductId}"));
+var receipt = await fake.SendCommand<PlaceOrderCommand, OrderReceipt>(new PlaceOrderCommand("PROD-001", 3), CancellationToken.None);
+fake.ShouldHaveReceived<PlaceOrderCommand>(c => c.ProductId == "PROD-001");
+```
+
+Use `MediatorPipelineParityVerifier.AssertParity(assembly, services, expectedOrder)` in fitness tests to guarantee 1:1 parity between `[UseGlobalBehavior]` attributes and DI open-generic `IPipelineBehavior<,>` registrations.

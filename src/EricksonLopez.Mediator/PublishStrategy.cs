@@ -14,6 +14,8 @@ public enum PublishStrategy
 
     /// <summary>
     /// Executes all registered notification handlers concurrently using <see cref="System.Threading.Tasks.Task.WhenAll(System.Threading.Tasks.Task[])"/>.
+    /// In DI-managed pipelines, each handler is resolved within an isolated child <see cref="Microsoft.Extensions.DependencyInjection.AsyncServiceScope"/>
+    /// to prevent concurrent access collisions on shared scoped services.
     /// </summary>
     Parallel,
 

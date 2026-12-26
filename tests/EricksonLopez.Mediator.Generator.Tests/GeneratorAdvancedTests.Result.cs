@@ -16,9 +16,6 @@ namespace EricksonLopez.Mediator.Generator.Tests;
 public partial class GeneratorAdvancedTests
 {
 
-    /// <summary>
-    /// Executes ResultResponseTypes_GeneratesResultFactory.
-    /// </summary>
     [Fact]
     public void ResultResponseTypes_GeneratesResultFactory()
     {
@@ -52,9 +49,6 @@ namespace TestApp
     /// </summary>
     public class MyCommandHandler : ICommandHandler<MyCommand, Result>
     {
-        /// <summary>
-        /// Executes Handle.
-        /// </summary>
         public ValueTask<Result> Handle(MyCommand command, CancellationToken ct) => new(new Result());
     }
 }
@@ -70,8 +64,8 @@ namespace TestApp
         var generatedSyntaxTrees = outputCompilation.SyntaxTrees.ToList();
         var diCode = generatedSyntaxTrees.First(t => t.FilePath.Contains("GeneratedMediatorExtensions.g.cs")).ToString();
 
-        Assert.Contains("services.TryAddSingleton<global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result>, ResultFactory0>();", diCode);
-        Assert.Contains("internal sealed class ResultFactory0 : global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result>", diCode);
+        Assert.Contains("services.TryAddSingleton<global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result>, ResultFactory_EricksonLopez_Result_Result>();", diCode);
+        Assert.Contains("internal sealed class ResultFactory_EricksonLopez_Result_Result : global::EricksonLopez.Mediator.Result.IResultFactory<global::EricksonLopez.Result.Result>", diCode);
     }
 }
 

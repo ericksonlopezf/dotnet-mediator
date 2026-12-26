@@ -25,7 +25,6 @@ public sealed class FakeMediator : IMediator
     private readonly ConcurrentQueue<object> _receivedRequests = new();
     private readonly ConcurrentQueue<object> _receivedNotifications = new();
 
-    // ─── Setup ───────────────────────────────────────────────────────────────
 
     /// <summary>
     /// Configures a synchronous response delegate for the specified command type.
@@ -34,9 +33,11 @@ public sealed class FakeMediator : IMediator
     /// <typeparam name="TResponse">The type of response returned by the command handler.</typeparam>
     /// <param name="handler">The delegate to execute when the command is sent.</param>
     /// <returns>The current <see cref="FakeMediator"/> instance for fluent chaining.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="handler"/> is <see langword="null"/>.</exception>
     public FakeMediator SetupCommand<TCommand, TResponse>(Func<TCommand, TResponse> handler)
         where TCommand : ICommand<TResponse>
     {
+        ArgumentNullException.ThrowIfNull(handler);
         _commandHandlers[typeof(TCommand)] = (req, _) => new ValueTask<object>(handler((TCommand)req)!);
         return this;
     }
@@ -48,9 +49,11 @@ public sealed class FakeMediator : IMediator
     /// <typeparam name="TResponse">The type of response returned by the command handler.</typeparam>
     /// <param name="handler">The asynchronous delegate to execute when the command is sent.</param>
     /// <returns>The current <see cref="FakeMediator"/> instance for fluent chaining.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="handler"/> is <see langword="null"/>.</exception>
     public FakeMediator SetupCommand<TCommand, TResponse>(Func<TCommand, CancellationToken, ValueTask<TResponse>> handler)
         where TCommand : ICommand<TResponse>
     {
+        ArgumentNullException.ThrowIfNull(handler);
         _commandHandlers[typeof(TCommand)] = async (req, ct) => (object)(await handler((TCommand)req, ct))!;
         return this;
     }
@@ -62,9 +65,11 @@ public sealed class FakeMediator : IMediator
     /// <typeparam name="TResponse">The type of response returned by the query handler.</typeparam>
     /// <param name="handler">The delegate to execute when the query is sent.</param>
     /// <returns>The current <see cref="FakeMediator"/> instance for fluent chaining.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="handler"/> is <see langword="null"/>.</exception>
     public FakeMediator SetupQuery<TQuery, TResponse>(Func<TQuery, TResponse> handler)
         where TQuery : IQuery<TResponse>
     {
+        ArgumentNullException.ThrowIfNull(handler);
         _queryHandlers[typeof(TQuery)] = (req, _) => new ValueTask<object>(handler((TQuery)req)!);
         return this;
     }
@@ -76,10 +81,32 @@ public sealed class FakeMediator : IMediator
     /// <typeparam name="TResponse">The type of response returned by the query handler.</typeparam>
     /// <param name="handler">The asynchronous delegate to execute when the query is sent.</param>
     /// <returns>The current <see cref="FakeMediator"/> instance for fluent chaining.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="handler"/> is <see langword="null"/>.</exception>
     public FakeMediator SetupQuery<TQuery, TResponse>(Func<TQuery, CancellationToken, ValueTask<TResponse>> handler)
         where TQuery : IQuery<TResponse>
     {
+        ArgumentNullException.ThrowIfNull(handler);
         _queryHandlers[typeof(TQuery)] = async (req, ct) => (object)(await handler((TQuery)req, ct))!;
+        return this;
+    }
+
+    /// <summary>
+    /// Configures a synchronous callback delegate for the specified notification type.
+    /// </summary>
+    /// <typeparam name="TNotification">The type of notification to handle.</typeparam>
+    /// <param name="handler">The synchronous delegate to execute when the notification is published.</param>
+    /// <returns>The current <see cref="FakeMediator"/> instance for fluent chaining.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="handler"/> is <see langword="null"/>.</exception>
+    public FakeMediator SetupNotification<TNotification>(Action<TNotification> handler)
+        where TNotification : INotification
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        var queue = _notificationHandlers.GetOrAdd(typeof(TNotification), _ => new ConcurrentQueue<Func<object, CancellationToken, ValueTask>>());
+        queue.Enqueue((n, _) =>
+        {
+            handler((TNotification)n);
+            return default;
+        });
         return this;
     }
 
@@ -89,9 +116,11 @@ public sealed class FakeMediator : IMediator
     /// <typeparam name="TNotification">The type of notification to handle.</typeparam>
     /// <param name="handler">The asynchronous delegate to execute when the notification is published.</param>
     /// <returns>The current <see cref="FakeMediator"/> instance for fluent chaining.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="handler"/> is <see langword="null"/>.</exception>
     public FakeMediator SetupNotification<TNotification>(Func<TNotification, CancellationToken, ValueTask> handler)
         where TNotification : INotification
     {
+        ArgumentNullException.ThrowIfNull(handler);
         var queue = _notificationHandlers.GetOrAdd(typeof(TNotification), _ => new ConcurrentQueue<Func<object, CancellationToken, ValueTask>>());
         queue.Enqueue((n, ct) => handler((TNotification)n, ct));
         return this;
@@ -104,19 +133,20 @@ public sealed class FakeMediator : IMediator
     /// <typeparam name="TResponse">The type of elements yielded by the stream.</typeparam>
     /// <param name="handler">The streaming delegate to execute when the stream is created.</param>
     /// <returns>The current <see cref="FakeMediator"/> instance for fluent chaining.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="handler"/> is <see langword="null"/>.</exception>
     public FakeMediator SetupStream<TRequest, TResponse>(Func<TRequest, CancellationToken, IAsyncEnumerable<TResponse>> handler)
         where TRequest : IStreamRequest<TResponse>
     {
+        ArgumentNullException.ThrowIfNull(handler);
         _streamHandlers[typeof(TRequest)] = (req, ct) => handler((TRequest)req, ct)!;
         return this;
     }
 
-    // ─── Dispatch ────────────────────────────────────────────────────────────
 
     /// <inheritdoc/>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is already cancelled</exception>
-    /// <exception cref="ArgumentNullException"><paramref name="command"/> is <see langword="null"/></exception>
-    /// <exception cref="InvalidOperationException">No handler is configured for the runtime type of <paramref name="command"/></exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is already canceled.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="command"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">No handler is configured for the runtime type of <paramref name="command"/>.</exception>
     public ValueTask<TResponse> Send<TResponse>(ICommand<TResponse> command, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -135,9 +165,9 @@ public sealed class FakeMediator : IMediator
         => Send((ICommand<TResponse>)command, cancellationToken);
 
     /// <inheritdoc/>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is already cancelled</exception>
-    /// <exception cref="ArgumentNullException"><paramref name="query"/> is <see langword="null"/></exception>
-    /// <exception cref="InvalidOperationException">No handler is configured for the runtime type of <paramref name="query"/></exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is already canceled.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="query"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">No handler is configured for the runtime type of <paramref name="query"/>.</exception>
     public ValueTask<TResponse> Send<TResponse>(IQuery<TResponse> query, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -156,8 +186,8 @@ public sealed class FakeMediator : IMediator
         => Send((IQuery<TResponse>)query, cancellationToken);
 
     /// <inheritdoc/>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is already cancelled</exception>
-    /// <exception cref="ArgumentNullException"><paramref name="notification"/> is <see langword="null"/></exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is already canceled.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="notification"/> is <see langword="null"/>.</exception>
     public async ValueTask Publish<TNotification>(TNotification notification, CancellationToken cancellationToken = default)
         where TNotification : INotification
     {
@@ -172,9 +202,9 @@ public sealed class FakeMediator : IMediator
     }
 
     /// <inheritdoc/>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is already cancelled</exception>
-    /// <exception cref="ArgumentNullException"><paramref name="request"/> is <see langword="null"/></exception>
-    /// <exception cref="InvalidOperationException">No handler is configured for the runtime type of <paramref name="request"/></exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is already canceled.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="request"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">No handler is configured for the runtime type of <paramref name="request"/>.</exception>
     public IAsyncEnumerable<TResponse> CreateStream<TResponse>(IStreamRequest<TResponse> request, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -195,7 +225,6 @@ public sealed class FakeMediator : IMediator
         return (TResponse)result;
     }
 
-    // ─── Assertions ───────────────────────────────────────────────────────────
 
     /// <summary>
     /// Gets the collection of all command and query requests dispatched to this fake mediator.
@@ -212,7 +241,7 @@ public sealed class FakeMediator : IMediator
     /// </summary>
     /// <typeparam name="TRequest">The type of request to filter.</typeparam>
     /// <returns>A read-only collection of matching requests.</returns>
-    public IReadOnlyList<TRequest> ReceivedRequestsOf<TRequest>() where TRequest : class
+    public IReadOnlyList<TRequest> ReceivedRequestsOf<TRequest>()
         => _receivedRequests.OfType<TRequest>().ToList().AsReadOnly();
 
     /// <summary>
@@ -220,14 +249,14 @@ public sealed class FakeMediator : IMediator
     /// </summary>
     /// <typeparam name="TNotification">The type of notification to filter.</typeparam>
     /// <returns>A read-only collection of matching notifications.</returns>
-    public IReadOnlyList<TNotification> ReceivedNotificationsOf<TNotification>() where TNotification : class
+    public IReadOnlyList<TNotification> ReceivedNotificationsOf<TNotification>()
         => _receivedNotifications.OfType<TNotification>().ToList().AsReadOnly();
 
     /// <summary>
     /// Verifies that at least one message of type <typeparamref name="TRequest"/> was received.
     /// </summary>
     /// <typeparam name="TRequest">The type of request or notification expected.</typeparam>
-    /// <exception cref="FakeAssertionException">No matching message was received</exception>
+    /// <exception cref="FakeAssertionException">No matching message was received.</exception>
     public void ShouldHaveReceived<TRequest>()
     {
         var found = _receivedRequests.Any(r => r is TRequest) || _receivedNotifications.Any(r => r is TRequest);
@@ -240,9 +269,11 @@ public sealed class FakeMediator : IMediator
     /// </summary>
     /// <typeparam name="TRequest">The type of request or notification expected.</typeparam>
     /// <param name="predicate">The condition to evaluate on received messages.</param>
-    /// <exception cref="FakeAssertionException">No message matching the predicate was received</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="predicate"/> is <see langword="null"/>.</exception>
+    /// <exception cref="FakeAssertionException">No message matching the predicate was received.</exception>
     public void ShouldHaveReceived<TRequest>(Func<TRequest, bool> predicate)
     {
+        ArgumentNullException.ThrowIfNull(predicate);
         var all = _receivedRequests.OfType<TRequest>().Concat(_receivedNotifications.OfType<TRequest>()).ToList();
         if (all.Count == 0)
             throw new FakeAssertionException($"Expected to have received '{typeof(TRequest).Name}', but none was received.");
@@ -254,7 +285,7 @@ public sealed class FakeMediator : IMediator
     /// Verifies that no messages of type <typeparamref name="TRequest"/> were received.
     /// </summary>
     /// <typeparam name="TRequest">The type of request or notification that should not have been received.</typeparam>
-    /// <exception cref="FakeAssertionException">At least one message of type <typeparamref name="TRequest"/> was received</exception>
+    /// <exception cref="FakeAssertionException">At least one message of type <typeparamref name="TRequest"/> was received.</exception>
     public void ShouldNotHaveReceived<TRequest>()
     {
         var found = _receivedRequests.Any(r => r is TRequest) || _receivedNotifications.Any(r => r is TRequest);

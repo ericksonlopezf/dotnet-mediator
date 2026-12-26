@@ -21,8 +21,8 @@ A clear and concise description of what you expected to happen.
 
 **Environment (please complete the following information):**
  - Package Name: [e.g. EricksonLopez.Mediator, EricksonLopez.Mediator.Caching]
- - Package Version: [e.g. 2.0.0]
- - Target Framework: [e.g. net10.0, net9.0, net8.0]
+ - Package Version: [e.g. 3.0.0]
+ - Target Framework: [e.g. net10.0]
  - OS: [e.g. Windows, Linux, macOS]
  - Native AOT Compilation Enabled: [Yes/No]
 

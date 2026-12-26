@@ -56,5 +56,4 @@ Code that references these overloads now generates `CS0618` compiler warnings, w
 - Minor migration friction for early adopters.
 
 ### Neutral
-- Breaking change is *soft* (`error: false`) — code continues to compile and run correctly.
-- Hard removal is planned for v2.0 (semver major).
+- Breaking change in v1.x was *soft* (`error: false`), followed by hard removal in v2.0+ major versions.

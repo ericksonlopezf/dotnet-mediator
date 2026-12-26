@@ -7,16 +7,23 @@
     <AssemblyName>EricksonLopez.Mediator.AotSmokeTest</AssemblyName>
     <Nullable>enable</Nullable>
     <PublishAot>true</PublishAot>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <IsAotCompatible>true</IsAotCompatible>
     <IsTestProject>false</IsTestProject>
-    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="EricksonLopez.Result" />
+    <PackageReference Include="FluentValidation" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\EricksonLopez.Mediator\EricksonLopez.Mediator.csproj" />
+    <ProjectReference Include="..\..\src\EricksonLopez.Mediator.Result\EricksonLopez.Mediator.Result.csproj" />
+    <ProjectReference Include="..\..\src\EricksonLopez.Validation\EricksonLopez.Validation.csproj" />
+    <ProjectReference Include="..\..\src\EricksonLopez.Mediator.FluentValidation\EricksonLopez.Mediator.FluentValidation.csproj" />
     <ProjectReference Include="..\..\src\EricksonLopez.Mediator.Generator\EricksonLopez.Mediator.Generator.csproj">
       <OutputItemType>Analyzer</OutputItemType>
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>

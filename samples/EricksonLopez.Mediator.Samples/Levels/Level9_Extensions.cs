@@ -10,18 +10,15 @@ using EricksonLopez.Mediator.Caching;
 using EricksonLopez.Mediator.FluentValidation;
 using EricksonLopez.Mediator.HealthChecks;
 using EricksonLopez.Mediator.OpenTelemetry;
-using EricksonLopez.Mediator.Polly;
 using EricksonLopez.Mediator.Testing;
 using FluentValidation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Polly;
 
 namespace Sample.Levels.Level9_Extensions;
 
-// --- Extension Demonstration DTOs ---
 
 /// <summary>Represents a query to check the health status of a named service.</summary>
 /// <param name="ServiceName">The name of the service to verify.</param>
@@ -61,7 +58,6 @@ public sealed class TriggerAuditCommandValidator : AbstractValidator<TriggerAudi
     }
 }
 
-// --- Caching Demonstration DTOs ---
 
 /// <summary>Represents a cacheable query for catalog items by category.</summary>
 /// <param name="Category">The category of catalog items to retrieve.</param>
@@ -103,16 +99,12 @@ public sealed class InvalidateCatalogCommandHandler : ICommandHandler<Invalidate
     }
 }
 
-// --- Polly Resilience Demonstration DTOs ---
 
-/// <summary>Represents a sync command executed through a resilience pipeline.</summary>
+/// <summary>Represents a sync command validated via <see cref="EricksonLopez.Validation.IValidator{TRequest}"/>.</summary>
 /// <param name="Payload">The payload string to synchronize.</param>
-#pragma warning disable CS0618
-[UseResiliencePipeline("Default")]
 public sealed record ResilientSyncCommand(string Payload) : ICommand<string>;
-#pragma warning restore CS0618
 
-/// <summary>Handles resilient synchronization for <see cref="ResilientSyncCommand"/>.</summary>
+/// <summary>Handles synchronization for <see cref="ResilientSyncCommand"/>.</summary>
 public sealed class ResilientSyncCommandHandler : ICommandHandler<ResilientSyncCommand, string>
 {
     /// <inheritdoc/>
@@ -123,7 +115,7 @@ public sealed class ResilientSyncCommandHandler : ICommandHandler<ResilientSyncC
 }
 
 /// <summary>
-/// Demonstrates ecosystem extensions including OpenTelemetry, ASP.NET Core, Caching, Polly, and Health Checks.
+/// Demonstrates ecosystem extensions including OpenTelemetry, ASP.NET Core, Caching, Validation, and Health Checks.
 /// </summary>
 public static class Demo
 {
@@ -138,12 +130,14 @@ public static class Demo
         // 1. AddMediatorOpenTelemetry — DI registration (compiled code)
         Console.WriteLine("1. AddMediatorOpenTelemetry() — DI configuration in executable code:");
         var otServices = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+#pragma warning disable ELM014 // Isolated demonstration ServiceCollection independent of host assembly pipeline
         otServices.AddMediatorOpenTelemetry(options =>
         {
             options.ActivitySourceName = "EricksonLopez.Mediator.Showcase";
             options.EnrichActivity = (activity, req) =>
                 activity.SetTag("custom.environment", "Production");
         });
+#pragma warning restore ELM014
         var otProvider = otServices.BuildServiceProvider();
         var otelOptions = otProvider.GetRequiredService<MediatorOpenTelemetryOptions>();
         Console.WriteLine($"   -> Configured ActivitySource: {otelOptions.ActivitySourceName}");
@@ -182,22 +176,26 @@ public static class Demo
         Console.WriteLine("3. Minimal API Routing — MapCommand<,> and MapQuery<,> compiled extension methods:");
         var appBuilder = WebApplication.CreateBuilder();
         var app = appBuilder.Build();
+#pragma warning disable IL2026, IL3050 // Minimal API endpoint mapping showcase (EricksonLopez.Mediator.AspNetCore is JIT-targeted)
         app.MapCommand<TriggerAuditCommand, bool>("/api/audit");
         app.MapCommand<TriggerAuditCommand, bool>("/api/audit-update", "PUT");
         app.MapQuery<CheckStatusQuery, string>("/api/status");
+#pragma warning restore IL2026, IL3050
         Console.WriteLine("   -> MapCommand (POST & PUT) and MapQuery (GET) endpoints registered on WebApplication.");
         Console.WriteLine();
 
-        // 3b. Ecosystem DI Extensions (Caching, Polly, FluentValidation)
+        // 3b. Ecosystem DI Extensions (Caching, FluentValidation)
         Console.WriteLine("3b. Advanced Ecosystem DI Extensions:");
         var extServices = new ServiceCollection();
+#pragma warning disable ELM014 // Isolated demonstration ServiceCollection
         extServices.AddMediatorCaching();
-        extServices.AddMediatorPolly();
-        extServices.AddMediatorDefaultResiliencePipeline(builder => { });
         extServices.AddMediatorFluentValidation();
+#pragma warning restore ELM014
         extServices.AddMediatorFluentValidationValidator<TriggerAuditCommandValidator, TriggerAuditCommand>();
+#pragma warning disable IL2026 // Assembly scanning helper intentionally annotated [RequiresUnreferencedCode]; AOT apps use AddMediatorFluentValidationValidator<,>()
         extServices.AddMediatorFluentValidatorsFromAssembly(typeof(Demo).Assembly);
-        Console.WriteLine("   -> Caching, Polly, and FluentValidation mediator extensions registered.");
+#pragma warning restore IL2026
+        Console.WriteLine("   -> Caching and FluentValidation mediator extensions registered.");
         Console.WriteLine();
 
         // 3c. Transparent Caching & Invalidation Behavior
@@ -245,21 +243,9 @@ public static class Demo
         }
         Console.WriteLine();
 
-        // 3e. Polly Resilience Pipeline Behavior Execution
-        Console.WriteLine("3e. Polly Resilience Pipeline Behavior (PollyResilienceBehavior & [UseResiliencePipeline]):");
-#pragma warning disable CS0618
-        var pollyPipeline = new ResiliencePipelineBuilder().Build();
-        var pollyBehavior = new PollyResilienceBehavior<ResilientSyncCommand, string>(
-            pipelineProvider: null,
-            defaultPipeline: pollyPipeline);
-
-        var pollyRes = await pollyBehavior.Handle(
-            new ResilientSyncCommand("order-batch-42"),
-            new DelegateNext<string>("SYNCED:order-batch-42"),
-            CancellationToken.None);
-#pragma warning restore CS0618
-        Console.WriteLine($"   -> Executed through PollyResilienceBehavior: {pollyRes}");
-        Console.WriteLine("   -> Note: EricksonLopez.Mediator.Polly is deprecated in favor of EricksonLopez.Resilience.Mediator (ADR-036).");
+        // 3e. Resilience Migration Note (ADR-036)
+        Console.WriteLine("3e. Resilience Pipeline Integration (ADR-036):");
+        Console.WriteLine("   -> EricksonLopez.Mediator.Polly was removed in v3.0.0. Use EricksonLopez.Resilience.Mediator.");
         Console.WriteLine();
 
         // 4. AOT-Friendly Unit Testing with FakeMediator (full demonstration)
@@ -302,4 +288,19 @@ public static class Demo
 
         Console.WriteLine("--------------------------------------------------------------------------------\n");
     }
+}
+
+/// <summary>
+/// <see cref="ILevel"/> adapter for Level 09.
+/// </summary>
+public sealed class Level09 : ILevel
+{
+    /// <inheritdoc/>
+    public int LevelNumber => 9;
+
+    /// <inheritdoc/>
+    public string Title => "Official Satellite Packages & Ecosystem Extensions";
+
+    /// <inheritdoc/>
+    public Task RunAsync() => Demo.RunAsync();
 }

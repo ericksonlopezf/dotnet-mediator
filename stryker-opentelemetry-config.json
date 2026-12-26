@@ -1,8 +1,8 @@
 {
   "stryker-config": {
-    "project": "EricksonLopez.Mediator.OpenTelemetry.csproj",
+    "project": "src/EricksonLopez.Mediator.OpenTelemetry/EricksonLopez.Mediator.OpenTelemetry.csproj",
     "test-projects": [
-      "EricksonLopez.Mediator.OpenTelemetry.Tests.csproj"
+      "tests/EricksonLopez.Mediator.OpenTelemetry.Tests/EricksonLopez.Mediator.OpenTelemetry.Tests.csproj"
     ],
     "mutate": [
       "**/*.cs",

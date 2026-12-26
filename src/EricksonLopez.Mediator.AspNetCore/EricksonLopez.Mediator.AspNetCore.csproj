@@ -1,12 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <IsPackable>true</IsPackable>
     <Description>ASP.NET Core Minimal API endpoint mapping extensions for EricksonLopez.Mediator.</Description>
-    <PackageTags>$(CommonPackageTags);aspnetcore;minimal-apis;endpoints;webapi;routing</PackageTags>
-    <NoWarn>$(NoWarn);IL3050;IL2026</NoWarn>
+    <PackageTags>$(CommonPackageTags);aspnetcore;minimal-apis;endpoints;web-api;routing</PackageTags>
+    <!-- EX-AOT-PARTIAL: Minimal API MapMethods/MapGet route delegate binding relies on ASP.NET Core reflection unless RequestDelegateGenerator is used; all public APIs carry [RequiresUnreferencedCode] and [RequiresDynamicCode]. -->
+    <IsAotCompatible>false</IsAotCompatible>
+    <IsTrimmable>false</IsTrimmable>
+    <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
   </PropertyGroup>
 
   <ItemGroup>

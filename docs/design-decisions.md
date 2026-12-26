@@ -33,7 +33,7 @@ Authoritative markdown records are located in [`docs/adr/`](adr/).
 | [ADR-021](adr/021-rejected-service-locator-pattern.md) | Rejected: Service Locator Pattern | Rejected | DI |
 | [ADR-022](adr/022-segregated-isender-ipublisher-interfaces.md) | Segregated `ISender` and `IPublisher` Interfaces | Approved | Core API |
 | [ADR-023](adr/023-deferred-opentelemetry-in-core.md) | OpenTelemetry in Dedicated Extension Package | Approved | Observability |
-| [ADR-024](adr/024-multi-target-net8-net9-net10.md) | Multi-Targeting .NET 8.0, 9.0, and 10.0 | Approved | Compatibility |
+| [ADR-024](adr/024-multi-target-net8-net9-net10.md) | ~~Multi-Targeting .NET 8.0, 9.0, and 10.0~~ **Superseded in v3.0.0 (`Pure net10.0 LTS`)** | Superseded | Compatibility |
 | [ADR-025](adr/025-unified-notification-behavior-struct-inext.md) | Struct-Based Zero-Allocation Notification Behaviors | Approved | Notifications |
 | [ADR-026](adr/026-decoupling-result-pattern-into-mediator-result.md) | Decoupling Result Pattern into `EricksonLopez.Mediator.Result` | Approved | Result Integration |
 | [ADR-027](adr/027-configurable-service-lifetime-for-behaviors.md) | Configurable `[ServiceLifetime]` on Pipeline Behaviors | Approved | DI |

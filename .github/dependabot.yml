@@ -1,3 +1,4 @@
+# Copyright © Erickson Lopez. MIT License.
 # ─── Dependabot Automatic Dependency Updates ───────────────────────────────────
 # Automatically creates PRs for outdated NuGet packages and GitHub Actions.
 #
@@ -61,6 +62,17 @@ updates:
       roslyn:
         patterns:
           - "Microsoft.CodeAnalysis*"
+    ignore:
+      - dependency-name: "Microsoft.CodeAnalysis*"
+        versions: [">= 5.10.0"]
+      - dependency-name: "Microsoft.Extensions.*"
+        versions: [">= 11.0.0"]
+      - dependency-name: "Microsoft.AspNetCore.*"
+        versions: [">= 11.0.0"]
+      - dependency-name: "Microsoft.SourceLink.*"
+        versions: [">= 11.0.0"]
+      - dependency-name: "System.*"
+        versions: [">= 11.0.0"]
 
   # ─── GitHub Actions ──────────────────────────────────────────────────────────
   - package-ecosystem: "github-actions"

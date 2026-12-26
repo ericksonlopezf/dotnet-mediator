@@ -29,7 +29,6 @@ namespace EricksonLopez.Mediator.IntegrationTests;
 
 using EricksonLopez.Mediator.IntegrationTests.Fixtures;
 
-// ─── Integration Tests ────────────────────────────────────────────────────────
 
 public class MinimalApiIntegrationTests : IClassFixture<MediatorApplicationFactory>
 {
