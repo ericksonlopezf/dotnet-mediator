@@ -13,7 +13,7 @@ namespace EricksonLopez.Mediator;
 /// </summary>
 /// <remarks>
 /// <para>
-/// This is the <strong>non-generic</strong> variant of <c>INext</c>, used as the continuation
+/// This is the non-generic variant of <c>INext</c>, used as the continuation
 /// type for <see cref="INotificationBehavior{TNotification}"/>. It is distinct from
 /// <see cref="INext{TResponse}"/>, which is used for command and query pipeline behaviors.
 /// </para>

@@ -9,9 +9,8 @@ using EricksonLopez.Mediator.RateLimiting;
 
 namespace Sample.Levels.Level7_Scalability;
 
-// --- 1. High Throughput Command for Benchmarking ---
 
-/// <summary>Represents a lightweight command used for high-throughput benchmarking.</summary>
+/// <summary>Represents a lightweight command for high-throughput benchmarking.</summary>
 /// <param name="Value">The integer value to process.</param>
 public sealed record HighThroughputCommand(int Value) : ICommand<int>;
 
@@ -25,7 +24,6 @@ public sealed class HighThroughputCommandHandler : ICommandHandler<HighThroughpu
     }
 }
 
-// --- 2. Rate-Limited Command ---
 
 /// <summary>Represents an API operation subject to rate limiting constraints.</summary>
 /// <param name="ClientId">The identifier of the calling client.</param>
@@ -97,4 +95,19 @@ public static class Demo
 
         Console.WriteLine("--------------------------------------------------------------------------------\n");
     }
+}
+
+/// <summary>
+/// <see cref="ILevel"/> adapter for Level 07.
+/// </summary>
+public sealed class Level07(IMediator mediator) : ILevel
+{
+    /// <inheritdoc/>
+    public int LevelNumber => 7;
+
+    /// <inheritdoc/>
+    public string Title => "High-Throughput, Zero-Allocation & Scalability";
+
+    /// <inheritdoc/>
+    public Task RunAsync() => Demo.RunAsync(mediator);
 }

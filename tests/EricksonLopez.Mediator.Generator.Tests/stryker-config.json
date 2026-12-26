@@ -2,7 +2,7 @@
   "stryker-config": {
     "project": "EricksonLopez.Mediator.Generator.csproj",
     "concurrency": 2,
-    "coverage-analysis": "off",
+    "coverage-analysis": "perTest",
     "additional-timeout": 30000,
     "thresholds": {
       "high": 100,

@@ -1,4 +1,4 @@
-﻿# Copyright © Erickson Lopez. MIT License.
+# Copyright (c) Erickson Lopez. MIT License.
 # Unit tests for verify-benchmark-gate.ps1
 
 $scriptPath = Join-Path $PSScriptRoot "verify-benchmark-gate.ps1"
@@ -35,20 +35,23 @@ function Run-Gate($repDir, $baseFile, [double]$threshold = 5.0) {
 
 Write-Host "Running tests for verify-benchmark-gate.ps1...`n" -ForegroundColor Cyan
 
+$failedTests = 0
+
 # Test 1: No reports found (should exit 0 with warning)
-{
+& {
     $emptyDir = Join-Path $testTempDir "empty"
     New-Item -ItemType Directory -Path $emptyDir -Force | Out-Null
     $res = Run-Gate $emptyDir $baselineFile
     if ($res.ExitCode -eq 0 -and $res.Stdout -match "No BenchmarkDotNet JSON reports") {
-        Write-Host "✅ Test 1 Passed: Missing reports directory exits 0 with warning." -ForegroundColor Green
+        Write-Host "[OK] Test 1 Passed: Missing reports directory exits 0 with warning." -ForegroundColor Green
     } else {
-        Write-Error "❌ Test 1 Failed: Expected exit 0 with warning, got exit $($res.ExitCode)"
+        Write-Host "[FAIL] Test 1 Failed: Expected exit 0 with warning, got exit $($res.ExitCode)" -ForegroundColor Red
+        $script:failedTests++
     }
 }
 
 # Test 2: Clean 0B and within baseline
-{
+& {
     $baselineData = @{
         Benchmarks = @{
             "Bind_Success_TState" = @{ MeanNs = 10.0; AllocatedBytes = 0 }
@@ -82,14 +85,15 @@ Write-Host "Running tests for verify-benchmark-gate.ps1...`n" -ForegroundColor C
 
     $res = Run-Gate $reportsDir $baselineFile
     if ($res.ExitCode -eq 0 -and $res.Stdout -match "BENCHMARK GATE PASSED") {
-        Write-Host "✅ Test 2 Passed: Clean 0B and valid latency passes gate." -ForegroundColor Green
+        Write-Host "[OK] Test 2 Passed: Clean 0B and valid latency passes gate." -ForegroundColor Green
     } else {
-        Write-Error "❌ Test 2 Failed: Expected pass, got exit $($res.ExitCode). Stdout: $($res.Stdout)"
+        Write-Host "[FAIL] Test 2 Failed: Expected pass, got exit $($res.ExitCode). Stdout: $($res.Stdout)" -ForegroundColor Red
+        $script:failedTests++
     }
 }
 
 # Test 3: Zero-Allocation violation (AllocatedBytes > 0 on hot path)
-{
+& {
     $badAllocReport = @{
         Title = "BadAllocReport"
         Benchmarks = @(
@@ -104,14 +108,15 @@ Write-Host "Running tests for verify-benchmark-gate.ps1...`n" -ForegroundColor C
 
     $res = Run-Gate $reportsDir $baselineFile
     if ($res.ExitCode -eq 1 -and $res.Stdout -match "Zero-allocation invariant VIOLATED") {
-        Write-Host "✅ Test 3 Passed: Hot-path allocation (> 0 B) triggers gate failure." -ForegroundColor Green
+        Write-Host "[OK] Test 3 Passed: Hot-path allocation (> 0 B) triggers gate failure." -ForegroundColor Green
     } else {
-        Write-Error "❌ Test 3 Failed: Expected failure on allocation > 0, got exit $($res.ExitCode)"
+        Write-Host "[FAIL] Test 3 Failed: Expected failure on allocation > 0, got exit $($res.ExitCode)" -ForegroundColor Red
+        $script:failedTests++
     }
 }
 
 # Test 4: Latency regression violation (> 5% slower than baseline)
-{
+& {
     $badLatencyReport = @{
         Title = "BadLatencyReport"
         Benchmarks = @(
@@ -126,14 +131,15 @@ Write-Host "Running tests for verify-benchmark-gate.ps1...`n" -ForegroundColor C
 
     $res = Run-Gate $reportsDir $baselineFile -threshold 5.0
     if ($res.ExitCode -eq 1 -and $res.Stdout -match "Latency regressed") {
-        Write-Host "✅ Test 4 Passed: Latency regression (+15% > +5%) triggers gate failure." -ForegroundColor Green
+        Write-Host "[OK] Test 4 Passed: Latency regression (+15% > +5%) triggers gate failure." -ForegroundColor Green
     } else {
-        Write-Error "❌ Test 4 Failed: Expected failure on latency regression, got exit $($res.ExitCode)"
+        Write-Host "[FAIL] Test 4 Failed: Expected failure on latency regression, got exit $($res.ExitCode)" -ForegroundColor Red
+        $script:failedTests++
     }
 }
 
 # Test 5: Domain-specific / baseline-declared ZeroAlloc method violation (non-Result method)
-{
+& {
     $domainBaseline = @{
         Benchmarks = @{
             "CustomCrypto_Hash" = @{ MeanNs = 100.0; AllocatedBytes = 0; ZeroAlloc = $true }
@@ -155,12 +161,17 @@ Write-Host "Running tests for verify-benchmark-gate.ps1...`n" -ForegroundColor C
 
     $res = Run-Gate $reportsDir $baselineFile
     if ($res.ExitCode -eq 1 -and $res.Stdout -match "Zero-allocation invariant VIOLATED: Method 'CustomCrypto_Hash'") {
-        Write-Host "✅ Test 5 Passed: Baseline-declared zero-alloc method triggers failure when allocating > 0 B." -ForegroundColor Green
+        Write-Host "[OK] Test 5 Passed: Baseline-declared zero-alloc method triggers failure when allocating > 0 B." -ForegroundColor Green
     } else {
-        Write-Error "❌ Test 5 Failed: Expected failure for CustomCrypto_Hash, got exit $($res.ExitCode)"
+        Write-Host "[FAIL] Test 5 Failed: Expected failure for CustomCrypto_Hash, got exit $($res.ExitCode)" -ForegroundColor Red
+        $script:failedTests++
     }
 }
 
 # Cleanup
 Remove-Item -Path $testTempDir -Recurse -Force
+if ($failedTests -gt 0) {
+    Write-Error "$failedTests verify-benchmark-gate test(s) failed!"
+    exit 1
+}
 Write-Host "`nAll verify-benchmark-gate tests passed successfully!" -ForegroundColor Green

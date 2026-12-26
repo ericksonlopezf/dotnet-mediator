@@ -6,15 +6,15 @@ This guide helps you migrate an existing codebase from `MediatR` to `EricksonLop
 
 ## 1. Package References
 
-Replace `MediatR` and `MediatR.Contracts` packages:
+Replace `MediatR` and `MediatR.Contracts` packages (pinning versions centrally in `Directory.Packages.props`):
 
 ```xml
 <!-- Before -->
-<PackageReference Include="MediatR" Version="12.4.1" />
+<PackageReference Include="MediatR" />
 
 <!-- After -->
-<PackageReference Include="EricksonLopez.Mediator" Version="2.0.0" />
-<PackageReference Include="EricksonLopez.Mediator.Generator" Version="2.0.0" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+<PackageReference Include="EricksonLopez.Mediator" />
+<PackageReference Include="EricksonLopez.Mediator.Generator" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
 ```
 
 ---

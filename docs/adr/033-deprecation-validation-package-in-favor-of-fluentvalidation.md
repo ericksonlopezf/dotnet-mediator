@@ -1,18 +1,18 @@
 # ADR-033: Deprecation of EricksonLopez.Mediator.Validation in Favor of EricksonLopez.Mediator.FluentValidation
 
 ## Status
-Accepted
+Superseded in part by **Ecosystem ADR-048** (legacy `EricksonLopez.Mediator.Validation` FluentValidation wrapper remained deprecated; vendor-neutral `EricksonLopez.Validation` contracts were formalized under `ADR-048`).
 
 ## Date
 2026-08-26
 
-**Status**: Approved (Implemented in v1.0)
+**Status**: Superseded in part by Ecosystem ADR-048 (Implemented in v1.0; vendor-neutral validation formalized in v3.0.0)
 
 **Date**: 2026-08-26
 
 **Supersedes**: —
 
-**Superseded by**: —
+**Superseded by**: Ecosystem ADR-048 (Vendor-Neutral Validation Contracts & FluentValidation Adapter)
 
 ---
 

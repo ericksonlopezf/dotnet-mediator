@@ -27,6 +27,7 @@
     <ProjectReference Include="..\..\src\EricksonLopez.Mediator.Generator\EricksonLopez.Mediator.Generator.csproj" />
     <ProjectReference Include="..\..\src\EricksonLopez.Mediator\EricksonLopez.Mediator.csproj" />
     <ProjectReference Include="..\..\src\EricksonLopez.Mediator.Result\EricksonLopez.Mediator.Result.csproj" />
+    <ProjectReference Include="..\..\src\EricksonLopez.Validation\EricksonLopez.Validation.csproj" />
   </ItemGroup>
 
 </Project>

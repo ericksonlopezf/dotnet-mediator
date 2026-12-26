@@ -2,26 +2,26 @@
 
 ## 1. Stryker.NET Mutation Quality Gates
 
-| Project | Total Mutants | Mutants Killed | Mutants Survived | Mutation Score | Gate Status |
-|---|---|---|---|---|:---:|
-| `EricksonLopez.Mediator` (Core) | 48 | 48 | 0 | **100.00%** | ✅ HIGH (100%) |
-| `EricksonLopez.Mediator.Testing` | 52 | 52 | 0 | **100.00%** | ✅ HIGH (100%) |
-| `EricksonLopez.Mediator.OpenTelemetry` | 58 | 58 | 0 | **100.00%** | ✅ HIGH (100%) |
-| `EricksonLopez.Mediator.Polly` | 21 | 21 | 0 | **100.00%** | ✅ HIGH (100%) |
-| `EricksonLopez.Mediator.FluentValidation` | 19 | 19 | 0 | **100.00%** | ✅ HIGH (100%) |
-| `EricksonLopez.Mediator.RateLimiting` | 11 | 11 | 0 | **100.00%** | ✅ HIGH (100%) |
+| Project | Total Mutants | Mutants Killed (incl. Timeout) | Mutants Survived | Mutation Score | Gate Status |
+|---|---:|---:|---:|---:|:---:|
+| `EricksonLopez.Mediator` (Core) | 140 | 140 | 0 | **100.00%** | ✅ HIGH (100%) |
 | `EricksonLopez.Mediator.AspNetCore` | 8 | 8 | 0 | **100.00%** | ✅ HIGH (100%) |
-| `EricksonLopez.Mediator.Result` | 0 | 0 | 0 | **100.00%** | ✅ HIGH (100% - Contracts Only) |
-| `EricksonLopez.Mediator.Generator` | 877 | 798 | 79 | **91.00%+** | ✅ PASS (>= 90% Roslyn AST) |
+| `EricksonLopez.Mediator.RateLimiting` | 10 | 10 | 0 | **100.00%** | ✅ HIGH (100%) |
+| `EricksonLopez.Mediator.Testing` | 112 | 111 | 1 | **99.11%** | ✅ LOW (>=98%) |
+| `EricksonLopez.Mediator.Caching` | 141 | 139 | 2 | **98.58%** | ✅ LOW (>=98%) |
+| `EricksonLopez.Validation` | 38 | 37 | 1 | **97.37%** | ✅ PASS (>=95%) |
+| `EricksonLopez.Mediator.Result` | 74 | 71 | 3 | **95.95%** | ✅ PASS (>=95%) |
+| `EricksonLopez.Mediator.OpenTelemetry` | 110 | 105 | 5 | **95.45%** | ✅ PASS (>=95%) |
+| `EricksonLopez.Mediator.Generator` | 2,261 | 2,152 | 109 | **95.18%** | ✅ PASS (>=95%) |
+| `EricksonLopez.Mediator.FluentValidation` | 185 | 176 | 9 | **95.14%** | ✅ PASS (>=95%) |
+
+**Consolidated v3.0.0 Score**: `2,949 / 3,079` tested mutants killed (**95.78%**, `0` `NoCoverage`).
 
 ---
 
 ## 2. CI/CD Enforcement & Policy
 
-The GitHub Actions workflow `mutation-testing.yml` executes Stryker.NET across all 9 packages using:
-- **Threshold Policy**:
-  - **Runtime Libraries** (Core, Testing, OpenTelemetry, Polly, FluentValidation, RateLimiting, AspNetCore, Result): `{ "high": 100, "low": 98, "break": 95 }`
-  - **Roslyn Source Generator** (`EricksonLopez.Mediator.Generator`): `{ "high": 100, "low": 95, "break": 90 }`
-  - **Consolidated Gate**: Requires all 9 individual matrix packages to pass their quality gates and overall ecosystem weighted score $\ge 90\%$.
-- **Enforcement**: Blocks CI/CD workflows and release merges if any package falls below its configured break threshold.
+The GitHub Actions workflow `mutation-testing.yml` executes Stryker.NET across all 10 active packages using:
+- **Threshold Policy**: `{ "high": 100, "low": 98, "break": 95 }` across all 10 `stryker-*-config.json` files (zero `NoCoverage` tolerance; `EricksonLopez.Mediator.Polly` removed in `v3.0.0` and `EricksonLopez.Validation` added per `ADR-048`).
+- **Enforcement**: Blocks CI/CD workflows and release merges if any package falls below `thresholds.break` (`95%`).
 - **Reporting**: Automated PR decoration and step summary aggregation via `scripts/record-stryker-result.js`.

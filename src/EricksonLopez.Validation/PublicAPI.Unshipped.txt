@@ -1,0 +1,32 @@
+#nullable enable
+EricksonLopez.Validation.IValidationFailureFactory<TResponse>
+EricksonLopez.Validation.IValidationFailureFactory<TResponse>.CreateFailure(EricksonLopez.Validation.ValidationResult validationResult) -> TResponse
+EricksonLopez.Validation.IValidator<TRequest>
+EricksonLopez.Validation.IValidator<TRequest>.ValidateAsync(TRequest request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<EricksonLopez.Validation.ValidationResult>
+EricksonLopez.Validation.ValidationFailure
+EricksonLopez.Validation.ValidationFailure.AttemptedValue.get -> object?
+EricksonLopez.Validation.ValidationFailure.Equals(EricksonLopez.Validation.ValidationFailure other) -> bool
+EricksonLopez.Validation.ValidationFailure.ErrorCode.get -> string?
+EricksonLopez.Validation.ValidationFailure.ErrorMessage.get -> string!
+EricksonLopez.Validation.ValidationFailure.PropertyName.get -> string!
+EricksonLopez.Validation.ValidationFailure.ValidationFailure() -> void
+EricksonLopez.Validation.ValidationFailure.ValidationFailure(string! propertyName, string! errorMessage, string? errorCode = null, object? attemptedValue = null) -> void
+override EricksonLopez.Validation.ValidationFailure.GetHashCode() -> int
+static EricksonLopez.Validation.ValidationFailure.operator !=(EricksonLopez.Validation.ValidationFailure left, EricksonLopez.Validation.ValidationFailure right) -> bool
+static EricksonLopez.Validation.ValidationFailure.operator ==(EricksonLopez.Validation.ValidationFailure left, EricksonLopez.Validation.ValidationFailure right) -> bool
+~override EricksonLopez.Validation.ValidationFailure.Equals(object obj) -> bool
+~override EricksonLopez.Validation.ValidationFailure.ToString() -> string
+EricksonLopez.Validation.ValidationResult
+EricksonLopez.Validation.ValidationResult.Equals(EricksonLopez.Validation.ValidationResult other) -> bool
+EricksonLopez.Validation.ValidationResult.Failures.get -> System.Collections.Generic.IReadOnlyList<EricksonLopez.Validation.ValidationFailure>!
+EricksonLopez.Validation.ValidationResult.IsValid.get -> bool
+EricksonLopez.Validation.ValidationResult.ValidationResult() -> void
+EricksonLopez.Validation.ValidationResult.ValidationResult(System.Collections.Generic.IReadOnlyList<EricksonLopez.Validation.ValidationFailure>! failures) -> void
+override EricksonLopez.Validation.ValidationResult.GetHashCode() -> int
+static EricksonLopez.Validation.ValidationResult.Failure(params EricksonLopez.Validation.ValidationFailure[]! failures) -> EricksonLopez.Validation.ValidationResult
+static EricksonLopez.Validation.ValidationResult.Failure(System.Collections.Generic.IReadOnlyList<EricksonLopez.Validation.ValidationFailure>! failures) -> EricksonLopez.Validation.ValidationResult
+static EricksonLopez.Validation.ValidationResult.Success.get -> EricksonLopez.Validation.ValidationResult
+static EricksonLopez.Validation.ValidationResult.operator !=(EricksonLopez.Validation.ValidationResult left, EricksonLopez.Validation.ValidationResult right) -> bool
+static EricksonLopez.Validation.ValidationResult.operator ==(EricksonLopez.Validation.ValidationResult left, EricksonLopez.Validation.ValidationResult right) -> bool
+~override EricksonLopez.Validation.ValidationResult.Equals(object obj) -> bool
+~override EricksonLopez.Validation.ValidationResult.ToString() -> string

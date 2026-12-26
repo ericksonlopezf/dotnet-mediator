@@ -23,12 +23,12 @@ By default, the Source Generator processes types within the current compilation.
 ```csharp
 using EricksonLopez.Mediator;
 
-// Add to your main entry point (Program.cs or AssemblyInfo.cs):
+// Add to your main entry point (Program.cs or a dedicated assembly attributes file):
 [assembly: DiscoverHandlers(typeof(MyApp.Application.Users.CreateUserCommand))]
 [assembly: DiscoverHandlers(typeof(MyApp.Infrastructure.DataMarker))]
 ```
 
-The generator inspects the referenced assemblies and seamlessly incorporates external handlers into the generated `GeneratedMediator` dispatch table.
+The generator inspects the referenced assemblies and incorporates external handlers into the generated `GeneratedMediator` dispatch table.
 
 ## 3. Configuring Service Lifetimes (`[ServiceLifetime]`)
 

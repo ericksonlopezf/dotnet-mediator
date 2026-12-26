@@ -3,6 +3,8 @@ using System;
 using EricksonLopez.Mediator.OpenTelemetry;
 using Microsoft.Extensions.DependencyInjection;
 
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
 namespace EricksonLopez.Mediator.OpenTelemetry;
 
 /// <summary>
@@ -16,7 +18,7 @@ public static class ServiceCollectionExtensions
     /// <param name="services">The service collection to configure.</param>
     /// <param name="configure">An optional delegate used to configure <see cref="MediatorOpenTelemetryOptions"/>.</param>
     /// <returns>The same service collection instance for method chaining.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="services"/> is <see langword="null"/></exception>
+    /// <exception cref="ArgumentNullException"><paramref name="services"/> is <see langword="null"/>.</exception>
     public static IServiceCollection AddMediatorOpenTelemetry(
         this IServiceCollection services,
         Action<MediatorOpenTelemetryOptions>? configure = null)
@@ -27,6 +29,10 @@ public static class ServiceCollectionExtensions
         configure?.Invoke(options);
 
         services.Add(ServiceDescriptor.Singleton(options));
+        services.TryAddEnumerable(ServiceDescriptor.Transient(typeof(IPipelineBehavior<,>), typeof(OpenTelemetryBehavior<,>)));
+        services.TryAddTransient(typeof(OpenTelemetryBehavior<,>));
+        services.TryAddEnumerable(ServiceDescriptor.Transient(typeof(INotificationBehavior<>), typeof(OpenTelemetryNotificationBehavior<>)));
+        services.TryAddTransient(typeof(OpenTelemetryNotificationBehavior<>));
         return services;
     }
 }

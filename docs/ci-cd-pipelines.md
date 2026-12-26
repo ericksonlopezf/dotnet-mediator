@@ -17,7 +17,7 @@ The `EricksonLopez.Mediator` ecosystem uses a comprehensive GitHub Actions CI/CD
 | **Publish NuGet** | `.github/workflows/publish.yml` | `push` tag `v*.*.*`, `workflow_dispatch` | Evaluates mutation & benchmark gates, packs, RSA signs, attests build provenance, and pushes to NuGet.org |
 | **Mutation Testing** | `.github/workflows/mutation-testing.yml` | Schedule (Mon 04:00 UTC), `workflow_call`, `workflow_dispatch` | Stryker.NET 10-job matrix execution across all packages (High=100%, Low=98%, Break=95%) |
 | **Benchmark Baseline Capture** | `.github/workflows/benchmarks.yml` | `workflow_call` (via `publish.yml`), `workflow_dispatch` | Executes BenchmarkDotNet and commits baseline results to `benchmarks/results/` |
-| **Weekly Deep Benchmarks** | `.github/workflows/weekly-benchmarks.yml` | Schedule (Sun 02:00 UTC), `workflow_dispatch` | Multi-TFM deep statistical benchmark review across .NET 8, 9, and 10 |
+| **Weekly Deep Benchmarks** | `.github/workflows/weekly-benchmarks.yml` | Schedule (Sun 02:00 UTC), `workflow_dispatch` | Deep statistical benchmark review on .NET 10.0 LTS |
 
 ---
 
@@ -27,28 +27,28 @@ The primary continuous integration orchestrator (`ci.yml`) runs on every commit 
 
 ```mermaid
 flowchart TD
-    Trigger([push / PR to main or develop]) --> CI[ci.yml Orchestrator]
+    Trigger(["push / PR to main or develop"]) --> CI["ci.yml Orchestrator"]
 
     subgraph BuildAndTestJob["Build & Test (dotnet-build-test.yml)"]
-        CI --> RestoreSNK[Restore SNK Key from Secret]
-        RestoreSNK --> DotnetRestore[dotnet restore EricksonLopez.Mediator.slnx]
-        DotnetRestore --> FormatCheck[dotnet format --verify-no-changes]
-        FormatCheck --> LicenseCheck[Verify MIT License Headers]
-        LicenseCheck --> DocNamingCheck[Verify Kebab-Case Doc Names]
-        DocNamingCheck --> SonarBegin[SonarCloud Scanner Begin]
-        SonarBegin --> BuildRelease[dotnet build Release]
-        BuildRelease --> TestCoverlet[dotnet test + Coverlet Coverage]
-        TestCoverlet --> SonarEnd[SonarCloud Scanner End]
-        SonarEnd --> UploadCodecov[Upload Coverage to Codecov]
-        UploadCodecov --> UploadTestResults[Upload test-results Artifact]
+        CI --> RestoreSNK["Restore SNK Key from Secret"]
+        RestoreSNK --> DotnetRestore["dotnet restore EricksonLopez.Mediator.slnx"]
+        DotnetRestore --> FormatCheck["dotnet format --verify-no-changes"]
+        FormatCheck --> LicenseCheck["Verify MIT License Headers"]
+        LicenseCheck --> DocNamingCheck["Verify Kebab-Case Doc Names"]
+        DocNamingCheck --> SonarBegin["SonarCloud Scanner Begin"]
+        SonarBegin --> BuildRelease["dotnet build Release"]
+        BuildRelease --> TestCoverlet["dotnet test + Coverlet Coverage"]
+        TestCoverlet --> SonarEnd["SonarCloud Scanner End"]
+        SonarEnd --> UploadCodecov["Upload Coverage to Codecov"]
+        UploadCodecov --> UploadTestResults["Upload test-results Artifact"]
     end
 
     subgraph AotSmokeTestJob["Native AOT Smoke Test (aot-smoke-test.yml)"]
-        CI --> InstallToolchain[Install Clang, LLD, zlib]
-        InstallToolchain --> AotRestore[dotnet restore EricksonLopez.Mediator.slnx]
-        AotRestore --> AotBuild[dotnet build Release]
-        AotBuild --> AotPublish[dotnet publish tests/EricksonLopez.Mediator.AotSmokeTest -p:PublishAot=true]
-        AotPublish --> RunBinary[Execute Native Linux Binary]
+        CI --> InstallToolchain["Install Clang, LLD, zlib"]
+        InstallToolchain --> AotRestore["dotnet restore EricksonLopez.Mediator.slnx"]
+        AotRestore --> AotBuild["dotnet build Release"]
+        AotBuild --> AotPublish["dotnet publish tests/EricksonLopez.Mediator.AotSmokeTest -p:PublishAot=true"]
+        AotPublish --> RunBinary["Execute Native Linux Binary"]
     end
 ```
 
@@ -60,25 +60,25 @@ Package publishing is triggered either automatically when a Release PR is merged
 
 ```mermaid
 flowchart TD
-    Start([Release PR Merged / v*.*.* Tag]) --> RP[release-please.yml]
-    RP --> Dispatch[Dispatch publish.yml with SemVer]
+    Start(["Release PR Merged / v*.*.* Tag"]) --> RP["release-please.yml"]
+    RP --> Dispatch["Dispatch publish.yml with SemVer"]
 
     subgraph PrePublishQualityGates["Pre-Publish Quality Gates"]
-        Dispatch --> Gate1[Job: mutation-tests -> mutation-testing.yml]
-        Dispatch --> Gate2[Job: benchmark-gate -> benchmarks.yml]
-        Gate1 & Gate2 --> PublishJob[Job: publish]
-        PublishJob --> ScriptGate[Validate Stryker Gate via verify-mutation-gate.js]
+        Dispatch --> Gate1["Job: mutation-tests -> mutation-testing.yml"]
+        Dispatch --> Gate2["Job: benchmark-gate -> benchmarks.yml"]
+        Gate1 & Gate2 --> PublishJob["Job: publish"]
+        PublishJob --> ScriptGate["Validate Stryker Gate via verify-mutation-gate.js"]
     end
 
     subgraph PackAndPublish["Artifact Generation & Distribution"]
-        ScriptGate --> RestoreKey[Restore EricksonLopez.snk]
-        RestoreKey --> FullBuild[dotnet build Release]
-        FullBuild --> FullTest[dotnet test + Publish Gate Coverage]
-        FullTest --> PackAll[dotnet pack 10 Packages to ./nupkgs/]
-        PackAll --> Sigstore[actions/attest-build-provenance@v2]
-        Sigstore --> OIDCLogin[NuGet/login@v1 OIDC Authentication]
-        OIDCLogin --> PushNuGet[dotnet nuget push to api.nuget.org --skip-duplicate]
-        PushNuGet --> GhRelease[Create GitHub Release with Ecosystem Matrix]
+        ScriptGate --> RestoreKey["Restore EricksonLopez.snk"]
+        RestoreKey --> FullBuild["dotnet build Release"]
+        FullBuild --> FullTest["dotnet test + Publish Gate Coverage"]
+        FullTest --> PackAll["dotnet pack 10 Packages to ./nupkgs/"]
+        PackAll --> Sigstore["actions/attest-build-provenance@v2"]
+        Sigstore --> OIDCLogin["NuGet/login@v1 OIDC Authentication"]
+        OIDCLogin --> PushNuGet["dotnet nuget push to api.nuget.org --skip-duplicate"]
+        PushNuGet --> GhRelease["Create GitHub Release with Ecosystem Matrix"]
     end
 ```
 
@@ -118,9 +118,9 @@ Stryker.NET executes across a 10-job parallel matrix covering all packages:
 | **Generator** | `src/EricksonLopez.Mediator.Generator` | `stryker-generator-config.json` |
 | **AspNetCore** | `src/EricksonLopez.Mediator.AspNetCore` | `stryker-aspnetcore-config.json` |
 | **Caching** | `src/EricksonLopez.Mediator.Caching` | `stryker-caching-config.json` |
+| **Validation** | `src/EricksonLopez.Validation` | `stryker-validation-config.json` |
 | **FluentValidation** | `src/EricksonLopez.Mediator.FluentValidation` | `stryker-fluentvalidation-config.json` |
 | **OpenTelemetry** | `src/EricksonLopez.Mediator.OpenTelemetry` | `stryker-opentelemetry-config.json` |
-| **Polly** | `src/EricksonLopez.Mediator.Polly` | `stryker-polly-config.json` |
 | **RateLimiting** | `src/EricksonLopez.Mediator.RateLimiting` | `stryker-ratelimiting-config.json` |
 | **Result** | `src/EricksonLopez.Mediator.Result` | `stryker-result-config.json` |
 | **Testing** | `src/EricksonLopez.Mediator.Testing` | `stryker-testing-config.json` |

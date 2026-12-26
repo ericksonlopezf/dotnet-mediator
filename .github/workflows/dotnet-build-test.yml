@@ -1,3 +1,4 @@
+# Copyright © Erickson Lopez. MIT License.
 name: Reusable — .NET Build & Test
 
 on:
@@ -29,9 +30,6 @@ on:
         type: string
         default: "test-results"
     secrets:
-      SNK_KEY:
-        description: "Base64-encoded Strong Name key (.snk) for assembly signing"
-        required: false
       CODECOV_TOKEN:
         description: "Codecov upload token for coverage reporting"
         required: false
@@ -42,6 +40,9 @@ on:
 env:
   DOTNET_NOLOGO: true
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+permissions:
+  contents: read
 
 jobs:
   build-and-test:
@@ -54,17 +55,10 @@ jobs:
           fetch-depth: 0
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: ${{ inputs.dotnet-version }}
-
-      - name: Restore Strong Name key
-        env:
-          SNK_KEY: ${{ secrets.SNK_KEY }}
-        run: |
-          if [ -n "$SNK_KEY" ]; then
-            echo "$SNK_KEY" | tr -d '\n\r ' | base64 --decode > EricksonLopez.snk
-          fi
+          dotnet-version: |
+            10.0.x
 
       - name: Restore
         run: dotnet restore EricksonLopez.Mediator.slnx
@@ -91,7 +85,7 @@ jobs:
           invalid=0
           for f in $(git ls-files 'docs/*.md' 'docs/**/*.md'); do
             base=$(basename "$f")
-            if [[ ! "$base" =~ ^[a-z0-9]+(-[a-z0-9]+)*\.md$ ]]; then
+            if [[ ! "$base" =~ ^(ADR-[0-9]{3}-)?[a-z0-9]+(-[a-z0-9]+)*\.md$ ]]; then
               echo "Non-kebab-case doc file found: $f"
               invalid=$((invalid + 1))
             fi
@@ -102,7 +96,7 @@ jobs:
           fi
 
       - name: Setup Java (for SonarScanner)
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: '17'
           distribution: 'zulu'
@@ -111,6 +105,8 @@ jobs:
         run: dotnet tool install --global dotnet-sonarscanner
 
       - name: Begin Sonar Analysis
+        id: sonar_begin
+        continue-on-error: true
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -129,18 +125,27 @@ jobs:
         run: dotnet build EricksonLopez.Mediator.slnx --no-restore --configuration Release
 
       - name: Run tests
-        run: >
-          dotnet test
-          EricksonLopez.Mediator.slnx
-          ${{ inputs.test-project }}
-          --no-build
-          --configuration Release
-          ${{ inputs.test-filter != '' && format('--filter "{0}"', inputs.test-filter) || '' }}
-          --verbosity normal
-          --logger "trx"
-          --results-directory ./test-results
-          --collect:"XPlat Code Coverage"
-          --settings coverlet.runsettings
+        env:
+          INPUT_TEST_PROJECT: ${{ inputs.test-project }}
+          INPUT_TEST_FILTER: ${{ inputs.test-filter }}
+        run: |
+          TEST_ARGS=("EricksonLopez.Mediator.slnx")
+          if [ -n "$INPUT_TEST_PROJECT" ]; then
+            TEST_ARGS=("$INPUT_TEST_PROJECT")
+          fi
+          FILTER_ARGS=()
+          if [ -n "$INPUT_TEST_FILTER" ]; then
+            FILTER_ARGS=(--filter "$INPUT_TEST_FILTER")
+          fi
+          dotnet test "${TEST_ARGS[@]}" \
+            --no-build \
+            --configuration Release \
+            "${FILTER_ARGS[@]}" \
+            --verbosity normal \
+            --logger "trx" \
+            --results-directory ./test-results \
+            --collect:"XPlat Code Coverage" \
+            --settings coverlet.runsettings
 
       - name: Verify Package Creation
         run: dotnet pack EricksonLopez.Mediator.slnx --no-build --configuration Release
@@ -149,22 +154,22 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        if: always() && env.SONAR_TOKEN != ''
+        if: always() && steps.sonar_begin.outcome == 'success'
         run: dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ inputs.artifact-name }}
           path: ./test-results/
 
       - name: Upload coverage to Codecov
         if: always() && inputs.upload-coverage
-        uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5.5.5
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: "**/coverage.opencover.xml,**/coverage.cobertura.xml"
+          files: "./test-results/**/coverage.opencover.xml,./test-results/**/coverage.cobertura.xml"
           fail_ci_if_error: false
           flags: unittests
           name: codecov-${{ inputs.artifact-name }}

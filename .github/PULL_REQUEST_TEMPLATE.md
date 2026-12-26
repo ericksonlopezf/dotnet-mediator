@@ -10,10 +10,10 @@ Fixes # (issue)
 - [ ] `EricksonLopez.Mediator.Caching`
 - [ ] `EricksonLopez.Mediator.FluentValidation`
 - [ ] `EricksonLopez.Mediator.OpenTelemetry`
-- [ ] `EricksonLopez.Mediator.Polly`
 - [ ] `EricksonLopez.Mediator.RateLimiting`
 - [ ] `EricksonLopez.Mediator.Result`
 - [ ] `EricksonLopez.Mediator.Testing`
+- [ ] `EricksonLopez.Validation`
 
 ## Type of change
 - [ ] Bug fix (non-breaking change which fixes an issue)

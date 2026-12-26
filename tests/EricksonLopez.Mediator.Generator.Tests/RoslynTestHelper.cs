@@ -6,6 +6,7 @@ using System.Linq;
 using EricksonLopez.Result;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Diagnostics;
 using Xunit;
 
 namespace EricksonLopez.Mediator.Generator.Tests;
@@ -25,6 +26,7 @@ public static class RoslynTestHelper
         refs.Add(MetadataReference.CreateFromFile(typeof(IMediator).Assembly.Location));
         refs.Add(MetadataReference.CreateFromFile(typeof(EricksonLopez.Result.Result<>).Assembly.Location));
         refs.Add(MetadataReference.CreateFromFile(typeof(IServiceProvider).Assembly.Location));
+        refs.Add(MetadataReference.CreateFromFile(typeof(EricksonLopez.Mediator.Result.IResultFactory<>).Assembly.Location));
 
         return refs;
     });
@@ -118,6 +120,20 @@ public static class RoslynTestHelper
         Assert.NotEqual(Location.None, diagnostic.Location);
 
         return diagnostic;
+    }
+
+    /// <summary>
+    /// Executes a Roslyn diagnostic analyzer against the compilation and returns all reported diagnostics.
+    /// </summary>
+    public static async System.Threading.Tasks.Task<ImmutableArray<Diagnostic>> RunAnalyzerAsync(
+        Compilation compilation,
+        DiagnosticAnalyzer analyzer,
+        System.Threading.CancellationToken cancellationToken = default)
+    {
+        var compilationWithAnalyzers = compilation.WithAnalyzers(
+            ImmutableArray.Create(analyzer),
+            (AnalyzerOptions?)null);
+        return await compilationWithAnalyzers.GetAnalyzerDiagnosticsAsync(cancellationToken);
     }
 }
 

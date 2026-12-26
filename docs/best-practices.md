@@ -55,8 +55,8 @@ Cross-cutting concerns belong in IPipelineBehavior<TRequest, TResponse> — not 
 ### DO: Assign explicit, unique order values
 
 ```csharp
-[assembly: UseGlobalBehavior(typeof(TracingBehavior<,>), order: 0)]    // Outermost
-[assembly: UseGlobalBehavior(typeof(LoggingBehavior<,>), order: 1)]    // Second
+[assembly: UseGlobalBehavior(typeof(OpenTelemetryBehavior<,>), order: 0)]    // Outermost (EricksonLopez.Mediator.OpenTelemetry)
+[assembly: UseGlobalBehavior(typeof(LoggingBehavior<,>), order: 1)]          // Second
 [assembly: UseGlobalBehavior(typeof(ValidationPipelineBehavior<,>), order: 2)] // Inner
 ```
 
@@ -222,6 +222,21 @@ public sealed class MyStaticMediatorTests : IDisposable
 }
 ```
 
+### DO: Invoke StaticMediator.Freeze() after application startup
+
+In high-performance microservices and serverless functions using `StaticMediator`, invoke `StaticMediator.Freeze()` after registering all static handlers during startup. Freezing seals the internal handler dictionaries and causes any subsequent tampering or hijacking attempts (`BREAK-002`, `BREAK-011`) to immediately throw `InvalidOperationException`.
+
+```csharp
+// Program.cs startup:
+StaticMediator.RegisterCommandHandler(new FastOrderCommandHandler());
+StaticMediator.RegisterQueryHandler(new FastOrderQueryHandler());
+StaticMediator.Freeze(); // Registry is now immutable
+```
+
+### DO: Obey Analyzer ELM012 for Scoped and Disposable Dependencies
+
+Never register handlers in `StaticMediator` that implement `IDisposable`/`IAsyncDisposable` or inject scoped dependencies like EF Core `DbContext`. StaticMediator retains handlers as process-wide singletons without disposal lifecycles. Analyzer `ELM012` will flag this at build time.
+
 ### DON'T: Use StaticMediator in DI-enabled environments
 
 StaticMediator bypasses scoped lifetime, DbContext management, and IServiceProvider. For DI environments, inject IMediator, ISender, or IPublisher.
@@ -245,6 +260,18 @@ Any call to Type.GetType(), Assembly.GetTypes(), Activator.CreateInstance(), or 
 ---
 
 ## 11. Recursive Dispatch and Stack Safety
+
+### DO: Protect pipelines with MaxRecursionDepthBehavior
+
+Add `MaxRecursionDepthBehavior<TRequest, TResponse>` to your pipeline to automatically trap runaway recursive dispatches before they exhaust the native thread stack:
+
+```csharp
+using EricksonLopez.Mediator.Behaviors;
+
+[assembly: UseGlobalBehavior(typeof(MaxRecursionDepthBehavior<,>), order: 0)]
+```
+
+When recursion depth exceeds the configured limit (default: 64), `MediatorRecursionException` is thrown cleanly without terminating the process.
 
 ### DO: Yield execution (`await Task.Yield()`) during deep recursive dispatch
 

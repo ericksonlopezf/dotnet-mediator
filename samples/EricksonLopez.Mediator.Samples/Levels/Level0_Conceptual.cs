@@ -28,7 +28,7 @@ public static class Demo
         Console.WriteLine("   - Zero dynamic runtime assembly scanning.");
         Console.WriteLine("   - No 'MakeGenericType' or reflection-based invocations.");
         Console.WriteLine("   - Eliminates pipeline heap allocations by replacing delegates with struct INext<T>.");
-        Console.WriteLine("   - 100% compatible with Native AOT and Trimming in .NET 8, .NET 9, and .NET 10.");
+        Console.WriteLine("   - 100% compatible with Native AOT and Trimming in .NET 10 LTS.");
         Console.WriteLine();
         Console.WriteLine("3. Architectural Comparison Table:");
         Console.WriteLine("   ┌───────────────────────────┬──────────────────────┬─────────────────────────┐");
@@ -50,4 +50,19 @@ public static class Demo
         Console.WriteLine("--------------------------------------------------------------------------------\n");
         return Task.CompletedTask;
     }
+}
+
+/// <summary>
+/// <see cref="ILevel"/> adapter for Level 00.
+/// </summary>
+public sealed class Level00 : ILevel
+{
+    /// <inheritdoc/>
+    public int LevelNumber => 0;
+
+    /// <inheritdoc/>
+    public string Title => "Conceptual & Invariant Foundation";
+
+    /// <inheritdoc/>
+    public Task RunAsync() => Demo.RunAsync();
 }

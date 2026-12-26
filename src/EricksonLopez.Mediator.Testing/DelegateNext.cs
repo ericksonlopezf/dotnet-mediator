@@ -7,6 +7,9 @@ namespace EricksonLopez.Mediator.Testing;
 /// <summary>
 /// Represents a test continuation delegate for evaluating <see cref="INotificationBehavior{TNotification}"/> implementations.
 /// </summary>
+/// <remarks>
+/// Calling <see cref="InvokeAsync"/> on an uninitialized <see langword="default"/> value throws <see cref="InvalidOperationException"/>.
+/// </remarks>
 public readonly struct DelegateNext : INext
 {
     private readonly Func<ValueTask> _continuation;
@@ -15,7 +18,7 @@ public readonly struct DelegateNext : INext
     /// Initializes a new instance of the <see cref="DelegateNext"/> struct with an asynchronous callback delegate.
     /// </summary>
     /// <param name="continuation">The asynchronous delegate to invoke.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="continuation"/> is <see langword="null"/></exception>
+    /// <exception cref="ArgumentNullException"><paramref name="continuation"/> is <see langword="null"/>.</exception>
     public DelegateNext(Func<ValueTask> continuation)
     {
         ArgumentNullException.ThrowIfNull(continuation);
@@ -31,5 +34,14 @@ public readonly struct DelegateNext : INext
     }
 
     /// <inheritdoc/>
-    public ValueTask InvokeAsync() => _continuation();
+    /// <exception cref="InvalidOperationException">The <see cref="DelegateNext"/> instance is an uninitialized <see langword="default"/> value.</exception>
+    public ValueTask InvokeAsync()
+    {
+        if (_continuation is null)
+        {
+            throw new InvalidOperationException("DelegateNext was not initialized with a continuation delegate.");
+        }
+
+        return _continuation();
+    }
 }

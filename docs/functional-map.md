@@ -1,117 +1,134 @@
-# Functional Domain Map & Architectural Topology — EricksonLopez.Mediator
+# Functional Domain Map & Invariant Topology — EricksonLopez.Mediator & EricksonLopez.Validation
 
-This document provides a comprehensive functional map and architectural interaction diagram for all components in `EricksonLopez.Mediator`, detailing the end-to-end lifecycle of a message from inbound ingestion through handler execution, side-effect persistence, and final disposal.
+This document models the end-to-end execution architecture of the dual-family `dotnet-mediator` repository (**Archetype II — Mediation, Cross-Cutting State, Security, Resilience & Data**) derived strictly from the AST inventory in [`api-inventory.md`](api-inventory.md).
 
 ---
 
-## 1. System Topology and End-to-End Execution Flow
+## 1. End-to-End Archetype II Execution Flow
+
+```mermaid
+flowchart LR
+    S1["1. Application Entry & Context Resolution (ISender / MapCommand / StaticMediator / ITenantCacheContext)"] --> S2["2. Pipeline Interception & Guards (OpenTelemetry / RateLimiting / InputSafety / Validation)"]
+    S2 --> S3["3. Resource Acquisition & Key Isolation (RateLimiter Lease / TenantCompanyCacheKeyFormatter / Cache Hit)"]
+    S3 --> S4["4. Core Execution & Fan-Out (ICommandHandler / IQueryHandler / IStreamRequestHandler / PublishStrategy)"]
+    S4 --> S5["5. Telemetry, Post-Commit Eviction & Wrapping (MediatorMetrics / CacheInvalidation / IResultFactory)"]
+    S5 --> S6["6. Deterministic Release & Disposal (RateLimitLease / AsyncServiceScope / MediatorRecursionContext)"]
+```
 
 ```mermaid
 flowchart TD
-    subgraph Layer0["1. Inbound Triggers & Entry Points"]
-        HTTP["ASP.NET Core Minimal APIs / Controllers (MapCommand, MapQuery)"]
-        Hosted["Background Services / Hosted Workers"]
-        Serverless["Serverless Functions / Embedded Runtimes (Zero-DI)"]
+    subgraph Entry["1. Application Entry & Context Resolution"]
+        HTTP["Minimal APIs (MapCommand, MapQuery)"]
+        AppCaller["Application Services (IMediator, ISender, IPublisher)"]
+        Serverless["Zero-DI Serverless (StaticMediator, GeneratedMediator.SendCommandStatic)"]
+        TenantCtx["Tenant & Company Context (ITenantCacheContext, ITenantCompanyCacheContext)"]
     end
 
-    subgraph Layer1["2. Dispatch Engine Layer"]
-        Sender["ISender / IMediator (SendCommand, SendQuery, CreateStream)"]
-        Publisher["IPublisher / IMediator (Publish)"]
-        StaticMed["StaticMediator (Thread-safe, Zero-DI Dictionary)"]
-        StaticTable["Compile-Time Switch Table (GeneratedMediator by Roslyn)"]
+    subgraph Guard["2. Pipeline Interception & Policy / Validation Guards"]
+        CompileVal["Generated Guard ([ValidateRequest], MediatorValidationException)"]
+        OTel["OpenTelemetryBehavior (ActivitySource, MediatorSloOptions)"]
+        RateLimit["RateLimitingBehavior (System.Threading.RateLimiting.RateLimiter)"]
+        RecGuard["MaxRecursionDepthBehavior (MediatorRecursionContext)"]
+        InputSafe["InputSafetyPipelineBehavior (InputSafetyScanner)"]
+        Validation["ValidationPipelineBehavior (EricksonLopez.Validation + FluentValidation)"]
+        StructNext["Zero-Allocation Struct Chain (INext&lt;TResponse&gt; / INext)"]
     end
 
-    subgraph Layer2["3. Zero-Alloc Struct Pipeline & Middleware Layer"]
-        OTel["OpenTelemetryBehavior (Tracing & BCL Metrics)"]
-        RateLimit["RateLimitingBehavior (BCL RateLimiter Leases)"]
-        Caching["CachingPipelineBehavior (ICacheableRequest / IInvalidateCacheRequest)"]
-        Validation["ValidationPipelineBehavior (FluentValidation / [ValidateRequest])"]
-        Resilience["PollyResilienceBehavior (ResiliencePipeline / Retry / Timeout)"]
-        StructNext["struct INext<TResponse> / struct INext Continuations"]
+    subgraph Resource["3. Resource Acquisition & Key Isolation"]
+        Lease["RateLimiter.AcquireAsync(1) Lease"]
+        KeyFmt["TenantCacheKeyFormatter / TenantCompanyCacheKeyFormatter"]
+        CacheRead["CachingPipelineBehavior (ICacheProvider.GetAsync)"]
     end
 
-    subgraph Layer3["4. Handler & Business Execution Layer"]
-        CmdHandler["ICommandHandler<TCommand, TResponse> (State Alteration)"]
-        QryHandler["IQueryHandler<TQuery, TResponse> (Idempotent Read)"]
-        StreamHandler["IStreamRequestHandler<TRequest, TResponse> (IAsyncEnumerable)"]
-        ReqHandler["IRequestHandler<TRequest, TResponse> / IRequestHandler<TRequest> (MediatR Migration)"]
-        NotifHandler["INotificationHandler<TNotification> (Domain Event Consumers)"]
+    subgraph Core["4. Core Handler Execution & Fan-Out"]
+        CmdH["ICommandHandler&lt;TCommand, TResponse&gt;"]
+        QryH["IQueryHandler&lt;TQuery, TResponse&gt;"]
+        StrH["IStreamRequestHandler&lt;TRequest, TResponse&gt;"]
+        ReqH["IRequestHandler&lt;TRequest, TResponse&gt; (MediatR Compat)"]
+        NotifH["INotificationHandler&lt;TNotification&gt; ([PublishStrategy], [NotificationOrder])"]
     end
 
-    subgraph Layer4["5. Persistence & Side-Effects Layer"]
-        DB["Database / EF Core / Dapper (Unit of Work)"]
-        Outbox["Transactional Outbox Pattern (Event Staging)"]
-        Broker["External Message Broker Relay (Kafka, RabbitMQ, Service Bus)"]
+    subgraph Outcome["5. Telemetry, Post-Commit Eviction & Wrapping"]
+        ResultWrap["IResultFactory&lt;TResponse&gt; / IValidationFailureFactory&lt;TResponse&gt;"]
+        Evict["CacheInvalidationPipelineBehavior (IInvalidatesQueryCache / IInvalidateCacheRequest)"]
+        Metrics["MediatorMetrics (RequestCounter, RequestFailureCounter, RequestDurationHistogram)"]
     end
 
-    subgraph Layer5["6. Acknowledgment, Telemetry & Disposal Layer"]
-        ResultOutcome["Result<T> Success / Failure (IResultFactory)"]
-        UnitValue["Unit.Value (Canonical Void Representation)"]
-        ActivityFinish["Activity StatusCode.Ok / Activity.AddException"]
-        MetricsRec["MediatorMetrics.RecordRequest / RecordFailure / RecordNotification"]
-        ScopeDispose["IServiceScope Disposal / RateLimiter Lease Disposal"]
+    subgraph Cleanup["6. Deterministic Release & Disposal"]
+        LeaseDisp["RateLimitLease.Dispose()"]
+        ScopeDisp["AsyncServiceScope.DisposeAsync()"]
+        RecDec["MediatorRecursionContext Decrement"]
+        Freeze["StaticMediator.Freeze()"]
     end
 
-    HTTP --> Sender
-    Hosted --> Sender & Publisher
-    Serverless --> StaticMed
-
-    Sender --> StaticTable
-    Publisher --> StaticTable
-    StaticMed --> CmdHandler & QryHandler & NotifHandler
-
-    StaticTable --> StructNext
-    StructNext --> OTel --> RateLimit --> Caching --> Validation --> Resilience
-
-    Resilience --> CmdHandler & QryHandler & StreamHandler & ReqHandler
-    Publisher --> NotifHandler
-
-    CmdHandler --> DB & Outbox
-    NotifHandler --> Outbox & Broker
-    QryHandler --> DB
-    StreamHandler --> DB
-
-    CmdHandler & QryHandler --> ResultOutcome
-    ReqHandler --> ResultOutcome & UnitValue
-    StreamHandler --> Layer5
-
-    ResultOutcome & UnitValue --> ActivityFinish
-    ActivityFinish --> MetricsRec
-    MetricsRec --> ScopeDispose
+    HTTP --> AppCaller
+    AppCaller --> CompileVal
+    Serverless --> CmdH & QryH & NotifH
+    TenantCtx --> KeyFmt
+    CompileVal --> StructNext
+    StructNext --> OTel --> RateLimit --> RecGuard --> InputSafe --> Validation --> CacheRead
+    RateLimit --> Lease
+    KeyFmt --> CacheRead
+    CacheRead -->|Cache Miss| CmdH & QryH & ReqH
+    AppCaller -->|CreateStream| StrH
+    AppCaller -->|Publish| NotifH
+    CmdH & QryH & ReqH --> Evict --> ResultWrap --> Metrics
+    Validation -->|Short-Circuit| ResultWrap
+    InputSafe -->|Unsafe Payload| ResultWrap
+    Metrics --> LeaseDisp & ScopeDisp & RecDec
 ```
 
 ---
 
-## 2. Detailed Layer Transitions
+## 2. Five Formal Invariant Axes
 
-### Transition 1: Inbound Entry -> Dispatch Layer
-1. **Minimal APIs (`EricksonLopez.Mediator.AspNetCore`)**: Endpoints exposed via `endpoints.MapCommand<TCommand, TResponse>(pattern)` or `endpoints.MapQuery<TQuery, TResponse>(pattern)` receive deserialized HTTP requests and delegate execution directly to `ISender.SendCommand` or `ISender.SendQuery`.
-2. **Background Workers**: Hosted services (`IHostedService`, `BackgroundService`) inject `ISender` or `IPublisher` to execute scheduled background tasks or broadcast integration events.
-3. **Serverless Environments (Zero-DI)**: In environments with strict cold-start latency requirements (AWS Lambda, Azure Functions), `StaticMediator` acts as the direct entry point invoking statically registered handlers without initializing an `IServiceProvider` container.
+### Axis (a): Caller Preconditions
+1. **Non-Null Message & Non-Cancelled Token**: `GeneratedMediator`, `StaticMediator`, and `FakeMediator` enforce `cancellationToken.ThrowIfCancellationRequested()` and `ArgumentNullException.ThrowIfNull(...)` before pipeline invocation or handler lookup.
+2. **Strict CQRS Type Contracts**: `SendCommand<TCommand, TResponse>` enforces `where TCommand : ICommand<TResponse>` and `SendQuery<TQuery, TResponse>` enforces `where TQuery : IQuery<TResponse>` at compile time; `ELM001`–`ELM003` and `ELM009`–`ELM011` reject missing or duplicate handlers during compilation.
+3. **Struct Continuation Constraint**: Pipeline behaviors must satisfy `where TNext : struct, INext<TResponse>` (or `where TNext : struct, INext` for notifications), prohibiting delegate boxing in the hot path.
+4. **Fail-Closed Tenant/Company Keys**: `TenantCompanyCacheKeyFormatter` requires non-null, non-whitespace, non-`Guid.Empty` `TenantId` and `CompanyId` without `:` delimiters or control characters; `TenantCacheKeyFormatter.ScopeKey` rejects cross-tenant `tenant:{other}:` prefixes.
+5. **Startup Seal (`StaticMediator`)**: All `StaticMediator.Register*Handler` calls must precede `StaticMediator.Freeze()`; post-freeze registration throws `InvalidOperationException` (`ELM015`).
 
-### Transition 2: Dispatch Layer -> Middleware Pipeline
-1. **Compile-Time Static Dispatch**: `GeneratedMediator` (emitted by Roslyn) uses a static compile-time `switch` statement to route requests to handlers without calling `Type.MakeGenericType`, `MethodInfo.Invoke`, or runtime reflection.
-2. **Struct Continuations (`INext<TResponse>`)**: Instead of allocating anonymous delegate closures (`Func<Task<T>>`) on the heap for each middleware layer, the pipeline uses typed struct continuations (`INext<TResponse>`), guaranteeing **0 bytes** of managed heap allocation across the entire middleware chain.
+### Axis (b): Atomicity & Consistency Boundary
+1. **In-Process Execution Boundary**: `EricksonLopez.Mediator` guarantees deterministic in-process routing and pipeline ordering; it does **not** span distributed database transactions or external brokers (use `EricksonLopez.Transaction` and `EricksonLopez.Outbox` for persistence atomicity).
+2. **Isolated Parallel Notification Scopes**: Under `[PublishStrategy(PublishStrategy.Parallel)]`, `GeneratedMediator` executes each `INotificationHandler<T>` inside its own child `AsyncServiceScope` via `IServiceScopeFactory.CreateAsyncScope()`, preventing concurrent mutation collisions on scoped services (e.g., `DbContext`).
+3. **Fail-Safe Post-Commit Eviction**: `CacheInvalidationPipelineBehavior` runs *after* `await next.InvokeAsync()`, skips eviction on failed/uninitialized `IResultOutcome` responses, and catches non-caller-cancelled cache provider exceptions so a transient cache outage never fails an already-committed command.
+4. **Cache Poisoning Prevention**: `CachingPipelineBehavior` never writes failed or uninitialized `IResultOutcome` responses to `ICacheProvider`.
 
-### Transition 3: Pipeline -> Business Handlers
-1. **OpenTelemetry (`EricksonLopez.Mediator.OpenTelemetry`)**: Starts an `Activity` for distributed tracing and captures the start timestamp.
-2. **Rate Limiting (`EricksonLopez.Mediator.RateLimiting`)**: Acquires a lease from the BCL `RateLimiter`. If the limit is exceeded, execution aborts with `RateLimitExceededException` carrying the suggested `RetryAfter` duration.
-3. **Transparent Caching (`EricksonLopez.Mediator.Caching`)**: For `ICacheableRequest` instances, queries the cache provider. On a cache hit, returns the cached response immediately without invoking downstream continuations. For `IInvalidateCacheRequest` commands, purges the designated cache prefix upon successful execution.
-4. **Validation (`EricksonLopez.Mediator.FluentValidation` / Declarative)**: Runs registered `IValidator<T>` instances concurrently. If validation errors occur and an `IResultFactory<TResponse>` is available, returns a typed failure response without throwing exceptions; otherwise throws `ValidationException`.
-5. **Resilience (`EricksonLopez.Mediator.Polly`)**: Wraps execution in the configured `ResiliencePipeline` policy (retry, circuit breaker, timeout).
+### Axis (c): Failure Model (`Result` / `ValidationResult` vs Guard Exceptions)
+1. **Expected Domain & Validation Failures (Zero-Exception Short-Circuit)**:
+   - `ValidationPipelineBehavior` short-circuits via `IValidationFailureFactory<TResponse>.CreateFailure(ValidationResult)` (from `EricksonLopez.Validation`), then `IResultFactory<TResponse>.CreateFailure(Error)` (from `EricksonLopez.Mediator.Result`), then direct `Result.Failure(Error)` for non-generic `Result`, redacting sensitive properties (`password`, `token`, `secret`, `apikey`, etc.) as `"[REDACTED]"`.
+   - `InputSafetyPipelineBehavior` short-circuits via `IResultFactory<TResponse>.CreateFailure(Error)` or `Result.Failure(Error)` when `InputSafetyScanner` detects control characters (`Input.ControlCharacters`) or HTML/script vectors (`Input.UnsafeMarkup`).
+2. **Guard & Contract Exceptions**:
+   - `MediatorValidationException`: thrown by compile-time `[ValidateRequest]` guards or by `InputSafetyPipelineBehavior` when no `IResultFactory<TResponse>` / `Result` response type is available.
+   - `FluentValidation.ValidationException`: thrown by `ValidationPipelineBehavior` when neither `IValidationFailureFactory<TResponse>`, `IResultFactory<TResponse>`, nor `Result` is configured.
+   - `RateLimitExceededException`: thrown by `RateLimitingBehavior` when `RateLimiter.AcquireAsync` fails, exposing `RetryAfter`.
+   - `MediatorRecursionException`: thrown by `MaxRecursionDepthBehavior` when `MediatorRecursionContext.CurrentDepth >= MaxDepth` (`ELM014`).
+   - `NotificationHandlerAggregateException`: thrown by `PublishStrategy.SequentialAggregateExceptions` or `Parallel` when one or more subscribers throw.
+   - `FakeAssertionException`: thrown by `FakeMediator` assertions and `MediatorPipelineParityVerifier`.
 
-### Transition 4: Handler -> Persistence & Domain Layer
-1. **Commands (`ICommandHandler`)**: Mutate domain aggregates and persist changes to the database (Unit of Work). Commands can stage domain events into a transactional outbox table.
-2. **Queries (`IQueryHandler`)**: Execute read-only, non-tracking data access (Dapper, EF Core `AsNoTracking`) and project outward DTOs.
-3. **Streams (`IStreamRequestHandler`)**: Emit asynchronous element streams via `yield return` in an `IAsyncEnumerable<TResponse>`, enabling reactive item-by-item consumption.
+### Axis (d): Temporal Semantics
+1. **Cache Expiration Precedence**: `CachingPipelineBehavior` resolves TTL as `ICacheableRequest.Expiration ?? [Cacheable(DurationSeconds)] ?? null` (provider default).
+2. **Rate Limit Retry Window**: `RateLimitingBehavior` extracts `MetadataName.RetryAfter` from failed `RateLimitLease` instances and propagates `TimeSpan? RetryAfter` on `RateLimitExceededException`.
+3. **Bounded Regex Validation**: Compile-time `[ValidateRegex]` guards use a 2-second match timeout and `InputSafetyScanner.DangerousMarkupRegex()` uses a 1000 ms timeout to prevent ReDoS attacks.
+4. **SLO Latency Thresholds**: `OpenTelemetryBehavior` measures request latency via `Stopwatch.GetTimestamp()` / `Stopwatch.GetElapsedTime()` and tags `mediator.slo.latency_p99_breached = true` when duration exceeds `MediatorSloOptions.LatencyP99Ms` (default `500.0` ms).
+5. **Cooperative Cancellation**: Pre-cancelled `CancellationToken` values fail immediately before handler dispatch; `CacheInvalidationPipelineBehavior` suppresses post-commit `OperationCanceledException` when the caller cancels after handler commit.
 
-### Transition 5: Notification Publishing to Consumers
-1. **Sequential Strategy (`Sequential`)**: Dispatches each subscriber one after another in FIFO order. If a subscriber throws an exception, publishing halts immediately.
-2. **Parallel Strategy (`Parallel`)**: Launches all subscribers concurrently using `Task.WhenAll`, maximizing throughput for decoupled I/O operations.
-3. **Aggregate Exception Strategy (`SequentialAggregateExceptions`)**: Executes all subscribers sequentially to completion, aggregating any thrown exceptions into a `NotificationHandlerAggregateException`.
+### Axis (e): Safety & Liveness Guarantees Under Concurrency
+1. **Lock-Free Read Hot Paths**: `StaticMediator` stores notification handlers as immutable `object[]` snapshots (`NotificationHandlers`) and uses `System.Threading.Lock` only on rare registration/freeze/reset writes.
+2. **Sequential Validator Execution**: `ValidationPipelineBehavior` executes all `FluentValidation.IValidator<TRequest>` and `EricksonLopez.Validation.IValidator<TRequest>` instances sequentially to maintain safety for validators sharing a scoped `DbContext`.
+3. **Bounded Telemetry Caching & Cycle-Safe Scanning**: `OpenTelemetryBehavior` bounds its `ActivitySource` cache to `256` entries; `InputSafetyScanner` tracks visited reference instances in a `HashSet<object>(ReferenceEqualityComparer.Instance)` and caps recursion at `maxDepth` (default `4`).
+4. **AsyncLocal Recursion Isolation**: `MediatorRecursionContext` uses `AsyncLocal<int>` with a `try/finally` decrement in `MaxRecursionDepthBehavior`, preventing cross-request counter leakage across async continuations and thread-pool threads.
 
-### Transition 6: Acknowledgment, Telemetry & Resource Cleanup
-1. **Response Return**: Produces `Result<T>` or `Unit.Value` (for void / MediatR commands).
-2. **Activity Completion**: Sets `ActivityStatusCode.Ok` or records exceptions with `Activity.AddException(ex)`.
-3. **BCL Metrics**: `MediatorMetrics.RecordRequest` records the invocation count, failure counter, and latency histogram in milliseconds (`mediator.request.duration`).
-4. **Resource Disposal**: Releases `RateLimiter` leases, closes dependency injection scopes (`IServiceScope`), and cleans up transient references.
+---
+
+## 3. Exact Per-Transition Contracts
+
+| Transition | Input Type | Responsible Component | Observable Mutation / Effect | Output Type |
+|---|---|---|---|---|
+| `1 -> 2` | `HttpRequest` / `ICommand<TResponse>` / `IQuery<TResponse>` | `MediatorEndpointRouteBuilderExtensions` / `GeneratedMediator` / `StaticMediator` | Checks `CancellationToken` and nullability; runs compile-time `[ValidateRequest]` guards; matches concrete request type via static switch or `Unsafe.As`. | `TRequest` + `TNext` (`INext<TResponse>`) |
+| `2 -> 3` | `TRequest`, `TNext` | `OpenTelemetryBehavior`, `RateLimitingBehavior`, `MaxRecursionDepthBehavior`, `InputSafetyPipelineBehavior`, `ValidationPipelineBehavior` | Starts `Activity`; acquires `RateLimitLease`; increments `MediatorRecursionContext`; scans strings up to `DefaultMaxScanDepth`; executes validators sequentially. | `RateLimitLease` + validated `TRequest` (or short-circuit `TResponse`) |
+| `3 -> 4` | Validated `TRequest`, `ITenantCacheContext?` | `TenantCacheKeyFormatter` / `TenantCompanyCacheKeyFormatter` / `CachingPipelineBehavior` | Formats fail-closed `tenant:{tid}:company:{cid}:...` key; probes `ICacheProvider.GetAsync<TResponse>`; bypasses downstream on valid cache hit. | Cached `TResponse` or downstream `next.InvokeAsync()` |
+| `4 -> 5` | `TCommand` / `TQuery` / `TStreamRequest` / `TNotification` | `ICommandHandler` / `IQueryHandler` / `IStreamRequestHandler` / `INotificationHandler` | Executes domain logic; updates persistence; publishes notifications according to `[PublishStrategy]` and `[NotificationOrder]`. | `ValueTask<TResponse>` / `IAsyncEnumerable<TResponse>` / `ValueTask` |
+| `5 -> 6` | `TResponse` (`IResultOutcome` or `Exception`) | `CachingPipelineBehavior`, `CacheInvalidationPipelineBehavior`, `OpenTelemetryBehavior`, `MediatorMetrics` | Stores successful cacheable responses; evicts invalidated prefixes on success; records `Activity` status + `MediatorMetrics` counters/histogram; wraps failures via `IResultFactory` / `IValidationFailureFactory`. | `TResponse` (or structured failure `Result` / typed exception) |
+| `6 -> Exit` | `TResponse`, active leases & scopes | `RateLimitLease`, `AsyncServiceScope`, `MaxRecursionDepthBehavior` | Disposes `RateLimitLease`; decrements `MediatorRecursionContext`; disposes DI `AsyncServiceScope`. | Final `ValueTask<TResponse>` returned to caller |

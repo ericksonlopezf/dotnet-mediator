@@ -17,15 +17,17 @@ Traditional mediator libraries rely heavily on runtime reflection (`Type.MakeGen
 `EricksonLopez.Mediator.Generator` intercepts your syntax trees during compilation and generates a hard-coded, strongly-typed type-switch dispatch table (`GeneratedMediator`):
 
 ```csharp
-// Source-generated dispatch method (conceptual excerpt)
-public ValueTask<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken ct)
+// Source-generated dispatch method (conceptual excerpt matching DispatcherGenerator.cs)
+public ValueTask<TResponse> SendCommand<TCommand, TResponse>(TCommand command, CancellationToken ct)
+    where TCommand : ICommand<TResponse>
 {
-    return request switch
+    ct.ThrowIfCancellationRequested();
+    if (typeof(TCommand) == typeof(CreateUserCommand))
     {
-        CreateUserCommand cmd => (ValueTask<TResponse>)(object)DispatchCommand(cmd, ct),
-        GetUserByIdQuery query => (ValueTask<TResponse>)(object)DispatchQuery(query, ct),
-        _ => throw new InvalidOperationException($"No handler registered for {request.GetType().FullName}")
-    };
+        ref var typed = ref Unsafe.As<TCommand, CreateUserCommand>(ref command);
+        return Dispatch_CreateUserCommand<TResponse>(typed, ct);
+    }
+    return Send((ICommand<TResponse>)command, ct);
 }
 ```
 

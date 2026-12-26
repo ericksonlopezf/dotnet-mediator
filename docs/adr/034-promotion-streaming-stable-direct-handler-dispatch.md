@@ -38,7 +38,7 @@ Promote `IStreamRequest<TResponse>`, `IStreamRequestHandler<TRequest, TResponse>
 3. Marking ADR-015 as **Superseded by ADR-034**.
 
 ### Architectural note on pipeline behaviors with streams:
-`IPipelineBehavior<TRequest, TResponse>` is intentionally **not** executed for streaming requests. This is by design to preserve struct performance guarantees — streaming uses `IAsyncEnumerable<TResponse>` state machines which cannot compose with unboxed `INext<TResponse>` structs without boxing. Full stream pipeline behavior support (`IStreamPipelineBehavior`) remains deferred to v2.0.
+`IPipelineBehavior<TRequest, TResponse>` is intentionally **not** executed for streaming requests. This is by design to preserve struct performance guarantees — streaming uses `IAsyncEnumerable<TResponse>` state machines which cannot compose with unboxed `INext<TResponse>` structs without boxing. Stream-level middleware (`IStreamPipelineBehavior`) is intentionally excluded from the core zero-allocation dispatch contract.
 
 ## Consequences
 
@@ -49,8 +49,7 @@ Promote `IStreamRequest<TResponse>`, `IStreamRequestHandler<TRequest, TResponse>
 - Clear documented limitation on pipeline behaviors with streams.
 
 ### Negative
-- Pipeline behaviors do not execute for streaming requests (documented limitation, consistent with ADR-015).
-- Full `IStreamPipelineBehavior` remains a v2.0 roadmap item.
+- Pipeline behaviors do not execute for streaming requests (documented architectural boundary, consistent with ADR-015).
 
 ### Neutral
 - No breaking change for existing users of experimental streaming (the `[Experimental]` attribute removal makes the API more permissive).

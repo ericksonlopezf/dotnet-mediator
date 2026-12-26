@@ -16,9 +16,6 @@ namespace EricksonLopez.Mediator.Generator.Tests;
 public partial class GeneratorAdvancedTests
 {
 
-    /// <summary>
-    /// Executes EmptyCompilation_DoesNotGenerateFiles.
-    /// </summary>
     [Fact]
     public void EmptyCompilation_DoesNotGenerateFiles()
     {
@@ -43,9 +40,6 @@ namespace TestApp
         // Only the original syntax tree should be present
         Assert.Single(generatedSyntaxTrees);
     }
-    /// <summary>
-    /// Executes Dispatcher_GeneratesPipeline_WhenBehaviorsArePresent.
-    /// </summary>
     [Fact]
     public void Dispatcher_GeneratesPipeline_WhenBehaviorsArePresent()
     {
@@ -70,9 +64,6 @@ namespace TestApp
     /// </summary>
     public class MyCommandHandler : ICommandHandler<MyCommand, int>
     {
-        /// <summary>
-        /// Executes Handle.
-        /// </summary>
         public ValueTask<int> Handle(MyCommand command, CancellationToken ct) => new(42);
     }
 
@@ -81,9 +72,6 @@ namespace TestApp
     /// </summary>
     public class LoggingBehavior : IPipelineBehavior<MyCommand, int>
     {
-        /// <summary>
-        /// Executes Handle.
-        /// </summary>
         public ValueTask<int> Handle<TNext>(MyCommand req, TNext next, CancellationToken ct) where TNext : struct, INext<int> => next.InvokeAsync();
     }
     
@@ -92,9 +80,6 @@ namespace TestApp
     /// </summary>
     public class ValidationBehavior : IPipelineBehavior<MyCommand, int>
     {
-        /// <summary>
-        /// Executes Handle.
-        /// </summary>
         public ValueTask<int> Handle<TNext>(MyCommand req, TNext next, CancellationToken ct) where TNext : struct, INext<int> => next.InvokeAsync();
     }
 
@@ -103,9 +88,6 @@ namespace TestApp
     /// </summary>
     public class SpecificBehavior : IPipelineBehavior<MyCommand, int>
     {
-        /// <summary>
-        /// Executes Handle.
-        /// </summary>
         public ValueTask<int> Handle<TNext>(MyCommand req, TNext next, CancellationToken ct) where TNext : struct, INext<int> => next.InvokeAsync();
     }
 
@@ -114,9 +96,6 @@ namespace TestApp
     /// </summary>
     public class ClosedGenericBehavior<TRequest> : IPipelineBehavior<TRequest, int> where TRequest : ICommand<int>
     {
-        /// <summary>
-        /// Executes Handle.
-        /// </summary>
         public ValueTask<int> Handle<TNext>(TRequest req, TNext next, CancellationToken ct) where TNext : struct, INext<int> => next.InvokeAsync();
     }
 }
@@ -149,9 +128,6 @@ namespace TestApp
         dispatcherCode.Should().Contain("var b0 = _serviceProvider.GetRequiredService<global::TestApp.LoggingBehavior>();");
     }
 
-    /// <summary>
-    /// Executes Dispatcher_GeneratesParallelNotification_WhenStrategyIsParallel.
-    /// </summary>
     [Fact]
     public void Dispatcher_GeneratesParallelNotification_WhenStrategyIsParallel()
     {
@@ -182,14 +158,11 @@ namespace TestApp
         var dispatcherCode = generatedSyntaxTrees.First(t => t.FilePath.Contains("GeneratedMediator.g.cs")).ToString();
 
         dispatcherCode.Should().Contain("var tasks = new Task[2];");
-        Assert.Contains("tasks[0] = _sp.GetRequiredService<global::TestApp.Handler1>().Handle(_n, _ct).AsTask();", dispatcherCode);
-        Assert.Contains("tasks[1] = _sp.GetRequiredService<global::TestApp.Handler2>().Handle(_n, _ct).AsTask();", dispatcherCode);
+        Assert.Contains("var handlerInstance = childScope.ServiceProvider.GetRequiredService<global::TestApp.Handler1>();", dispatcherCode);
+        Assert.Contains("var handlerInstance = childScope.ServiceProvider.GetRequiredService<global::TestApp.Handler2>();", dispatcherCode);
         dispatcherCode.Should().Contain("await allTasks.ConfigureAwait(false);");
     }
 
-    /// <summary>
-    /// Executes Dispatcher_GeneratesSequentialNotification_WhenStrategyIsSequential.
-    /// </summary>
     [Fact]
     public void Dispatcher_GeneratesSequentialNotification_WhenStrategyIsSequential()
     {
@@ -223,9 +196,6 @@ namespace TestApp
         dispatcherCode.Should().Contain("await _sp.GetRequiredService<global::TestApp.Handler2>().Handle(_n, _ct).ConfigureAwait(false);");
     }
 
-    /// <summary>
-    /// Executes DependencyInjection_GeneratesCorrectRegistrations.
-    /// </summary>
     [Fact]
     public void DependencyInjection_GeneratesCorrectRegistrations()
     {
@@ -270,6 +240,11 @@ using EricksonLopez.Mediator.Generated;
 
 namespace Microsoft.Extensions.DependencyInjection
 {
+    /// <summary>
+    /// Provides dependency injection extension methods for registering generated mediator services.
+    /// </summary>
+    [global::System.CodeDom.Compiler.GeneratedCode(""EricksonLopez.Mediator.Generator"", ""2.0.0"")]
+    [global::System.Runtime.CompilerServices.CompilerGenerated]
     public static class GeneratedMediatorExtensions
     {
         /// <summary>
@@ -277,15 +252,17 @@ namespace Microsoft.Extensions.DependencyInjection
         /// </summary>
         /// <param name=""services"">The service collection to register into.</param>
         /// <param name=""lifetime"">The service lifetime for <see cref=""IMediator""/>, <see cref=""ISender""/>, and <see cref=""IPublisher""/> (default: <see cref=""ServiceLifetime.Scoped""/>).</param>
+        /// <returns>The updated <see cref=""IServiceCollection""/> for chaining.</returns>
+        /// <exception cref=""global::System.ArgumentNullException""><paramref name=""services""/> is <see langword=""null""/>.</exception>
         public static IServiceCollection AddEricksonLopezMediator(this IServiceCollection services, ServiceLifetime lifetime = ServiceLifetime.Scoped)
         {
             services.TryAdd(new ServiceDescriptor(typeof(IMediator), typeof(GeneratedMediator), lifetime));
             services.TryAdd(new ServiceDescriptor(typeof(ISender), sp => sp.GetRequiredService<IMediator>(), lifetime));
             services.TryAdd(new ServiceDescriptor(typeof(IPublisher), sp => sp.GetRequiredService<IMediator>(), lifetime));
 
-            services.TryAddTransient<global::TestApp.TransientHandler>();
             services.TryAddScoped<global::TestApp.ScopedHandler>();
             services.TryAddSingleton<global::TestApp.SingletonHandler>();
+            services.TryAddTransient<global::TestApp.TransientHandler>();
             services.TryAddTransient<global::TestApp.QueryHandler>();
             services.TryAddTransient<global::TestApp.EventHandler>();
 
@@ -298,9 +275,6 @@ namespace Microsoft.Extensions.DependencyInjection
         Assert.Equal(expected.Replace("\r\n", "\n"), diCode.Replace("\r\n", "\n"));
     }
 
-    /// <summary>
-    /// Executes Dispatcher_GeneratesCorrectStructure.
-    /// </summary>
     [Fact]
     public void Dispatcher_GeneratesCorrectStructure()
     {
@@ -358,7 +332,7 @@ namespace TestApp
         dispatcherCode.Should().Contain("internal readonly struct TestApp_MySeqNotificationNotificationNext : INext");
         dispatcherCode.Should().Contain("internal readonly struct TestApp_MyParNotificationNotificationNext : INext");
         Assert.Contains("await _sp.GetRequiredService<global::TestApp.MySeqNotificationHandler>().Handle(_n, _ct).ConfigureAwait(false);", dispatcherCode);
-        Assert.Contains("tasks[0] = _sp.GetRequiredService<global::TestApp.MyParNotificationHandler1>().Handle(_n, _ct).AsTask();", dispatcherCode);
+        Assert.Contains("var handlerInstance = childScope.ServiceProvider.GetRequiredService<global::TestApp.MyParNotificationHandler1>();", dispatcherCode);
     }
 }
 

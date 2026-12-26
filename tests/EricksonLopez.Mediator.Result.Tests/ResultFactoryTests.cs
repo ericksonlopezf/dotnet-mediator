@@ -104,4 +104,28 @@ public sealed class ResultFactoryTests
     {
         public string CreateFailure(Error error) => $"Failure: {error.Code}";
     }
+
+    private sealed record SampleCommandPayload(string Name, string Description);
+
+    [Fact]
+    public void InputSafetyScanner_WhenRequestContainsControlCharacters_ReturnsControlCharactersValidationError()
+    {
+        var payload = new SampleCommandPayload("Valid", "Null\0Byte");
+
+        bool hasViolation = InputSafetyScanner.TryFindUnsafeInput(payload, out Error error);
+
+        hasViolation.Should().BeTrue();
+        error.Code.Should().Be("Input.ControlCharacters");
+    }
+
+    [Fact]
+    public void InputSafetyScanner_WhenRequestContainsUnsafeScriptMarkup_ReturnsUnsafeMarkupValidationError()
+    {
+        var payload = new SampleCommandPayload("Valid", "<script>alert(1)</script>");
+
+        bool hasViolation = InputSafetyScanner.TryFindUnsafeInput(payload, out Error error);
+
+        hasViolation.Should().BeTrue();
+        error.Code.Should().Be("Input.UnsafeMarkup");
+    }
 }

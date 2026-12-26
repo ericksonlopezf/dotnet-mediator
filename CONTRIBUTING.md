@@ -6,7 +6,13 @@ First off, thank you for considering contributing to EricksonLopez.Mediator!
 By participating in this project, you are expected to uphold our [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Prerequisites
-- .NET 10.0 SDK (includes runtimes for .NET 8.0, 9.0, and 10.0)
+- [.NET 10.0 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (`10.0.100` pinned in `global.json`)
+
+## Architectural & Coding Standards
+- `<ImplicitUsings>disable</ImplicitUsings>`, `<Nullable>enable</Nullable>`, `<LangVersion>14.0</LangVersion>`, and `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>` (`CS1591 = 0`).
+- **One Top-Level Type Per File (`Count == 1`)** in `src/`, with MIT license header `// Copyright © Erickson Lopez. MIT License.` and ASCII identity `Erickson Lopez`.
+- **Roy Osherove Test Naming**: `UnitOfWork_ScenarioUnderTest_ExpectedBehavior` (`Method_Scenario_Result`).
+- **100% Technical English** across all code, comments, and documentation.
 
 ## Development Workflow
 
@@ -19,7 +25,7 @@ dotnet build EricksonLopez.Mediator.slnx -c Release --no-restore
 ```
 
 ### Running Tests
-To run the complete automated test suite across all target frameworks:
+To run the complete automated test suite:
 
 ```bash
 dotnet test EricksonLopez.Mediator.slnx -c Release --no-build
@@ -28,6 +34,10 @@ dotnet test EricksonLopez.Mediator.slnx -c Release --no-build
 To run a specific test project:
 ```bash
 dotnet test tests/EricksonLopez.Mediator.Tests/EricksonLopez.Mediator.Tests.csproj -c Release
+```
+
+```bash
+dotnet run -c Release --project samples/EricksonLopez.Mediator.Samples/EricksonLopez.Mediator.Samples.csproj -- --all
 ```
 
 ### Native AOT Smoke Testing
@@ -57,8 +67,8 @@ dotnet run -c Release --project benchmarks/EricksonLopez.Mediator.Benchmarks/Eri
 ```
 
 ### Pull Request Process
-1. Ensure your code compiles cleanly (`TreatWarningsAsErrors=true`) and all tests and Native AOT smoke tests pass.
-2. Verify repository compliance by running `./scripts/verify-compliance.ps1`.
+1. Ensure your code compiles cleanly (`TreatWarningsAsErrors=true`, `CS1591 = 0`) and all tests, Showcase levels (`--all`), and Native AOT smoke tests pass.
+2. Verify repository compliance by running `./scripts/verify-compliance.ps1 -RepoPath .` and Stryker thresholds (`break >= 95%` across all 10 `stryker*-config.json` files).
 3. Update the `README.md` or the `docs/` folder with details of any changes to the public API.
 4. Submit a Pull Request targeting the `main` or `develop` branch.
 5. Complete the checklist provided in `.github/PULL_REQUEST_TEMPLATE.md`.

@@ -1,15 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <IsPackable>true</IsPackable>
     <Description>High-performance, zero-allocation, AOT-compatible mediator pattern implementation for .NET 10.</Description>
-    <PackageTags>$(CommonPackageTags);in-process-messaging;pipeline;domain-events;streaming;native-aot;zero-allocation</PackageTags>
-    <GenerateSBOM>true</GenerateSBOM>
+    <PackageTags>$(CommonPackageTags);in-process-messaging;pipeline;domain-events;streaming;zero-allocation;native-aot</PackageTags>
     <IsAotCompatible>true</IsAotCompatible>
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
-    <NoWarn>$(NoWarn);RS0016;RS0017</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

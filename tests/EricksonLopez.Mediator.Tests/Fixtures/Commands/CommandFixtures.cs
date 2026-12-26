@@ -6,7 +6,6 @@ using EricksonLopez.Mediator;
 
 namespace EricksonLopez.Mediator.Tests.Fixtures;
 
-// ─── Basic Commands & Queries ──────────────────────────────────────────────────
 
 public class PingCommand : ICommand<string> { }
 
@@ -22,7 +21,6 @@ public class MyQueryHandler : IQueryHandler<MyQuery, int>
     public ValueTask<int> Handle(MyQuery query, CancellationToken cancellationToken) => new(42);
 }
 
-// ─── Ordered Commands ──────────────────────────────────────────────────────────
 
 [UseBehavior(typeof(Behavior2), 2)]
 [UseBehavior(typeof(Behavior1), 1)]
@@ -41,7 +39,6 @@ public class SingleBehaviorCommandHandler : ICommandHandler<SingleBehaviorComman
     public ValueTask<int> Handle(SingleBehaviorCommand command, CancellationToken cancellationToken) => new(50);
 }
 
-// ─── CancellationToken propagation fixtures ───────────────────────────────────
 
 public class CancelCommand : ICommand<string> { }
 
@@ -102,7 +99,6 @@ public class PreCancelledQueryHandler : IQueryHandler<PreCancelledQuery, int>
 
 
 
-// ─── Exception propagation fixtures ──────────────────────────────────────────
 
 public class ThrowCommand : ICommand<string> { }
 
@@ -112,7 +108,6 @@ public class ThrowCommandHandler : ICommandHandler<ThrowCommand, string>
         => throw new InvalidOperationException("handler-exception");
 }
 
-// ─── Nested dispatch fixtures ─────────────────────────────────────────────────
 
 public class OuterCommand : ICommand<string> { }
 
@@ -128,7 +123,6 @@ public class OuterCommandHandler : ICommandHandler<OuterCommand, string>
     }
 }
 
-// ─── ServiceLifetime fixtures ─────────────────────────────────────────────────
 
 public class SingletonCommand : ICommand<Guid> { }
 
@@ -148,7 +142,6 @@ public class ScopedCommandHandler : ICommandHandler<ScopedCommand, Guid>
     public ValueTask<Guid> Handle(ScopedCommand command, CancellationToken cancellationToken) => new(_id);
 }
 
-// ─── UseBehavior isolation fixtures ──────────────────────────────────────────
 
 [UseBehavior(typeof(TrackedBehavior))]
 public class CommandWithBehavior : ICommand<string> { }
@@ -165,7 +158,6 @@ public class CommandWithoutBehaviorHandler : ICommandHandler<CommandWithoutBehav
     public ValueTask<string> Handle(CommandWithoutBehavior command, CancellationToken cancellationToken) => new("without-behavior");
 }
 
-// ─── 5-behavior pipeline fixtures ────────────────────────────────────────────
 
 [UseBehavior(typeof(B5), 5)]
 [UseBehavior(typeof(B4), 4)]
@@ -179,7 +171,6 @@ public class FiveBehaviorCommandHandler : ICommandHandler<FiveBehaviorCommand, i
     public ValueTask<int> Handle(FiveBehaviorCommand command, CancellationToken cancellationToken) => new(0);
 }
 
-// ─── PIPE-001: Short-circuit behavior fixtures ────────────────────────────────
 // A behavior that does NOT call next.InvokeAsync() — short-circuits the pipeline.
 
 [UseBehavior(typeof(ShortCircuitBehavior))]
@@ -205,7 +196,6 @@ public class ShortCircuitBehavior : IPipelineBehavior<ShortCircuitCommand, strin
     }
 }
 
-// ─── PIPE-002: Double-invoke behavior fixtures ────────────────────────────────
 // A behavior that calls next.InvokeAsync() twice — handler executes twice.
 
 [UseBehavior(typeof(DoubleInvokeBehavior))]

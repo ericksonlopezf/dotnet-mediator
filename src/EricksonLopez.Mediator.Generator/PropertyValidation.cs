@@ -14,6 +14,9 @@ namespace EricksonLopez.Mediator.Generator;
 /// <param name="MinLength">The minimum character length bound for string length validation.</param>
 /// <param name="MaxLength">The maximum character length bound for string length validation.</param>
 /// <param name="RegexPattern">The regular expression pattern for regex validation.</param>
+/// <param name="IsGuid">Indicates if the property type is semantically System.Guid.</param>
+/// <param name="HasLength">Indicates if the property type semantically has a public Length property or is string/array.</param>
+/// <param name="HasCount">Indicates if the property type semantically has a public Count property or implements ICollection.</param>
 public record PropertyValidation(
     string PropertyName,
     string PropertyType,
@@ -23,5 +26,8 @@ public record PropertyValidation(
     double Max,
     int MinLength,
     int MaxLength,
-    string? RegexPattern
+    string? RegexPattern,
+    bool IsGuid = false,
+    bool HasLength = false,
+    bool HasCount = false
 );

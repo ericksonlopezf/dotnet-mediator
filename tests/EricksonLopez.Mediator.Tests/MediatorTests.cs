@@ -254,9 +254,7 @@ public class MediatorTests
         ex.Which.HandlerExceptions.Should().Contain(e => e is ArgumentException && e.Message == "Second aggregated error");
     }
 
-    // ────────────────────────────────────────────────────────────────────────────────
     // REGRESSION TESTS for PIPE-001, PIPE-002, DI-003 audit fixes
-    // ────────────────────────────────────────────────────────────────────────────────
 
     /// <summary>
     /// PIPE-001: A behavior that does not call next.InvokeAsync() short-circuits the pipeline.

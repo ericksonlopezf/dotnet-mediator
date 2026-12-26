@@ -62,7 +62,7 @@ function main() {
         }
       }
       if (total === 0) {
-        score = 100;
+        score = 0;
       } else if (total > 0 && (data.mutationScore === undefined || Number.isNaN(Number(data.mutationScore)))) {
         score = Math.round((killed / total) * 10000) / 100;
       }
@@ -72,11 +72,11 @@ function main() {
     }
   }
 
-  const passedGate = foundReport && (total === 0 || score >= thresholds.break);
+  const passedGate = foundReport && total > 0 && score >= thresholds.break;
   let statusLabel = '❌ FAILED';
-  if (score >= thresholds.high || total === 0) statusLabel = '✅ HIGH';
-  else if (score >= thresholds.low) statusLabel = '🟡 LOW';
-  else if (score >= thresholds.break) statusLabel = '🟠 WARNING';
+  if (passedGate && score >= thresholds.high) statusLabel = '✅ HIGH';
+  else if (passedGate && score >= thresholds.low) statusLabel = '🟡 LOW';
+  else if (passedGate && score >= thresholds.break) statusLabel = '🟠 WARNING';
 
   const sha = process.env.GITHUB_SHA || 'unknown';
   const repo = process.env.GITHUB_REPOSITORY || '';

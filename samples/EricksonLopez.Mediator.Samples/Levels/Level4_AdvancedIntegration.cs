@@ -18,9 +18,9 @@ public sealed record OrderSubmissionResult(Guid OrderId, string TrackingNumber);
 /// </summary>
 public sealed class OrderValidationBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
 {
-    private readonly IResultFactory<TResponse>? _resultFactory;
+    private readonly EricksonLopez.Mediator.Result.IResultFactory<TResponse>? _resultFactory;
 
-    public OrderValidationBehavior(IResultFactory<TResponse>? resultFactory = null)
+    public OrderValidationBehavior(EricksonLopez.Mediator.Result.IResultFactory<TResponse>? resultFactory = null)
     {
         _resultFactory = resultFactory;
     }
@@ -79,7 +79,7 @@ public static class Demo
     /// <summary>
     /// Runs the advanced integration demonstration.
     /// </summary>
-    /// <param name="mediator">The mediator instance used for dispatching messages.</param>
+    /// <param name="mediator">The mediator instance for dispatching messages.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
     public static async Task RunAsync(IMediator mediator)
     {
@@ -143,7 +143,21 @@ public static class Demo
     }
 }
 
-// --- 3. MediatR Migration Compatibility Contracts & Handlers ---
+/// <summary>
+/// <see cref="ILevel"/> adapter for Level 04.
+/// </summary>
+public sealed class Level04(IMediator mediator) : ILevel
+{
+    /// <inheritdoc/>
+    public int LevelNumber => 4;
+
+    /// <inheritdoc/>
+    public string Title => "Advanced Integration (Result Pattern, Short-Circuiting & MediatR Compat)";
+
+    /// <inheritdoc/>
+    public Task RunAsync() => Demo.RunAsync(mediator);
+}
+
 
 /// <summary>Represents a request contract implementing MediatR-compatible <see cref="IRequest{TResponse}"/>.</summary>
 public sealed record LegacyCreateUserRequest(string Username) : IRequest<string>;

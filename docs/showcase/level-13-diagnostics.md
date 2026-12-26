@@ -1,63 +1,50 @@
-# Level 13: Diagnostics, Tracing & Metrics
+# Level 13: Diagnostics, SLO Telemetry, Multi-Company Cache Isolation & Coverage Gate
 
-`EricksonLopez.Mediator.OpenTelemetry` delivers zero-reflection distributed tracing and runtime metrics instrumentation.
+This level mirrors [`samples/EricksonLopez.Mediator.Samples/Levels/Level13_DiagnosticsAndCoverageGate.cs`](../../samples/EricksonLopez.Mediator.Samples/Levels/Level13_DiagnosticsAndCoverageGate.cs), covering Roslyn diagnostics (`ELM001`–`ELM015`), OpenTelemetry SLOs, multi-company cache key isolation, recursion guards, and static generator dispatch.
 
 ---
 
-## 1. OpenTelemetry Distributed Tracing & Metrics Setup
+## 1. OpenTelemetry Distributed Tracing, SLOs & Notification Metrics
 
-Configure OpenTelemetry in `Program.cs` by subscribing to both the `ActivitySource` and `Meter` named `"EricksonLopez.Mediator"`:
+Configure `MediatorOpenTelemetryOptions` and `MediatorSloOptions` with `AddMediatorOpenTelemetry`:
 
 ```csharp
-using OpenTelemetry.Metrics;
-using OpenTelemetry.Resources;
-using OpenTelemetry.Trace;
+using EricksonLopez.Mediator.OpenTelemetry;
 
-var builder = WebApplication.CreateBuilder(args);
+var sloOptions = new MediatorSloOptions
+{
+    MeterName = "EricksonLopez.Mediator.SloDemo",
+    AvailabilityTarget = 0.9995,
+    LatencyP95Ms = 150.0,
+    LatencyP99Ms = 400.0
+};
 
-builder.Services.AddOpenTelemetry()
-    .ConfigureResource(resource => resource.AddService("MyMicroservice"))
-    .WithTracing(tracing =>
-    {
-        tracing
-            .AddSource("EricksonLopez.Mediator") // Subscribe to Mediator spans
-            .AddAspNetCoreInstrumentation()
-            .AddOtlpExporter();
-    })
-    .WithMetrics(metrics =>
-    {
-        metrics
-            .AddMeter("EricksonLopez.Mediator") // Subscribe to Mediator metrics
-            .AddAspNetCoreInstrumentation()
-            .AddOtlpExporter();
-    });
+services.AddMediatorOpenTelemetry(options =>
+{
+    options.ActivitySourceName = "EricksonLopez.Mediator.SloDemo";
+    options.RecordErrorDescriptions = false;
+    options.Slo = sloOptions;
+});
 ```
 
----
-
-## 2. Emitted Spans & Tags
-
-Every command, query, and notification dispatched creates an OpenTelemetry `Activity` (span):
-
-| Span Tag | Description | Example |
+| Metric / Tag | Kind | Description |
 |---|---|---|
-| `mediator.request.type` | Full CLR name of the command / query | `MyApp.Users.CreateUserCommand` |
-| `mediator.handler.type` | Full CLR name of the executing handler | `MyApp.Users.CreateUserCommandHandler` |
-| `mediator.status` | Execution outcome | `Success` or `Error` |
-| `mediator.error.type` | Exception type on failure | `System.InvalidOperationException` |
+| `mediator.requests.total` | `Counter<long>` | Total `Send` dispatches |
+| `mediator.notifications.total` | `Counter<long>` | Total `Publish` dispatches via `OpenTelemetryNotificationBehavior` |
+| `mediator.requests.failures` | `Counter<long>` | Failed dispatches (`IResultOutcome` failure or unhandled exception) |
+| `mediator.request.duration` | `Histogram<double>` (`ms`) | Request duration in milliseconds |
+| `mediator.slo.latency_p99_breached` | `Activity` Tag | Set to `true` when latency exceeds `MediatorSloOptions.LatencyP99Ms` |
 
 ---
 
-## 3. Emitted Metrics Instruments
+## 2. Fail-Closed Multi-Company Cache Isolation
 
-`EricksonLopez.Mediator.OpenTelemetry` records real-time metrics with zero reflection overhead:
-
-| Metric Name | Instrument | Description | Tags |
-|---|---|---|---|
-| `mediator.request.duration` | Histogram | Request execution duration in milliseconds | `request_type`, `status` |
-| `mediator.requests.total` | Counter | Total count of dispatched mediator requests | `request_type`, `status` |
-| `mediator.notifications.total` | Counter | Total count of published notifications | `notification_type`, `strategy` |
+`TenantCacheKeyFormatter` and `TenantCompanyCacheKeyFormatter` enforce deterministic `tenant:{tid}:company:{cid}:{scope}:{key}` isolation and fail closed on missing identifiers, `Guid.Empty`, `:` delimiters, or cross-tenant escape prefixes. `CacheInvalidationPipelineBehavior` performs fail-safe post-commit eviction for `IInvalidateCacheRequest` and `IInvalidatesQueryCache`.
 
 ---
 
-**Congratulations!** You have completed the comprehensive showcase for `EricksonLopez.Mediator`. You are equipped to build lightning-fast, zero-allocation, Native AOT-ready CQRS systems in .NET.
+## 3. Recursion Depth Guard & Roslyn Diagnostics (`ELM001`–`ELM015`)
+
+- `MaxRecursionDepthBehavior<TRequest, TResponse>` tracks `AsyncLocal<int>` depth in `MediatorRecursionContext` and throws `MediatorRecursionException` beyond `MaxDepth` (default `64`).
+- `GeneratedMediator.SendCommandStatic`, `SendQueryStatic`, and `PublishStatic` expose compile-time static dispatch bridges to `StaticMediator`.
+- Roslyn analyzers enforce `ELM001`–`ELM014` at build time, while `StaticMediator.Freeze()` enforces `ELM015` at runtime.

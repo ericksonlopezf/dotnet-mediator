@@ -10,16 +10,16 @@ All 10 source projects are packable and produce independent NuGet packages:
 
 | Project | Target Framework(s) | Packable | Description |
 |---|---|:---:|---|
-| [`src/EricksonLopez.Mediator`](../src/EricksonLopez.Mediator) | `net8.0;net9.0;net10.0` | Yes | Core mediator contracts (`IMediator`, `ISender`, `IPublisher`, `ICommand`, `IQuery`, `INotification`, `IStreamRequest`), struct continuations (`INext<T>`, `INext`), attributes, and `StaticMediator`. |
-| [`src/EricksonLopez.Mediator.Generator`](../src/EricksonLopez.Mediator.Generator) | `netstandard2.0` | Yes | Incremental Roslyn Source Generator weaving compile-time switch dispatch, handler registration, and IDE diagnostics (`ELM001`–`ELM011`). |
-| [`src/EricksonLopez.Mediator.AspNetCore`](../src/EricksonLopez.Mediator.AspNetCore) | `net8.0;net9.0;net10.0` | Yes | ASP.NET Core Minimal API endpoint route extensions (`MapCommand`, `MapQuery`). |
-| [`src/EricksonLopez.Mediator.Caching`](../src/EricksonLopez.Mediator.Caching) | `net8.0;net9.0;net10.0` | Yes | Transparent query caching and invalidation pipeline behaviors with stampede protection (ADR-038). |
-| [`src/EricksonLopez.Mediator.FluentValidation`](../src/EricksonLopez.Mediator.FluentValidation) | `net8.0;net9.0;net10.0` | Yes | FluentValidation pipeline behavior and fluent DI registration helpers. Replaced legacy `Validation` package (ADR-033). |
-| [`src/EricksonLopez.Mediator.OpenTelemetry`](../src/EricksonLopez.Mediator.OpenTelemetry) | `net8.0;net9.0;net10.0` | Yes | OpenTelemetry distributed tracing (`ActivitySource`) and runtime performance metrics (`Meter`) with zero reflection. |
-| [`src/EricksonLopez.Mediator.Polly`](../src/EricksonLopez.Mediator.Polly) | `net8.0;net9.0;net10.0` | Yes | Polly v8 resilience pipeline behavior. Deprecated per ADR-036 in favor of `EricksonLopez.Resilience.Mediator`. |
-| [`src/EricksonLopez.Mediator.RateLimiting`](../src/EricksonLopez.Mediator.RateLimiting) | `net8.0;net9.0;net10.0` | Yes | Concurrency and rate limiting pipeline behavior using `System.Threading.RateLimiting`. |
-| [`src/EricksonLopez.Mediator.Result`](../src/EricksonLopez.Mediator.Result) | `net8.0;net9.0;net10.0` | Yes | Decoupled result factory layer (`IResultFactory<TResponse>`) bridging mediator pipelines with `EricksonLopez.Result`. |
-| [`src/EricksonLopez.Mediator.Testing`](../src/EricksonLopez.Mediator.Testing) | `net8.0;net9.0;net10.0` | Yes | Official in-memory `FakeMediator` and `DelegateNext` test doubles for unit testing without container setup. |
+| [`src/EricksonLopez.Mediator`](../src/EricksonLopez.Mediator) | `net10.0` | Yes | Core mediator contracts (`IMediator`, `ISender`, `IPublisher`, `ICommand`, `IQuery`, `INotification`, `IStreamRequest`), struct continuations (`INext<T>`, `INext`), attributes, and `StaticMediator`. |
+| [`src/EricksonLopez.Mediator.Generator`](../src/EricksonLopez.Mediator.Generator) | `netstandard2.0` | Yes | Incremental Roslyn Source Generator weaving compile-time switch dispatch, handler registration, and IDE diagnostics (`ELM001`–`ELM015`). |
+| [`src/EricksonLopez.Mediator.AspNetCore`](../src/EricksonLopez.Mediator.AspNetCore) | `net10.0` | Yes | ASP.NET Core Minimal API endpoint route extensions (`MapCommand`, `MapQuery`). |
+| [`src/EricksonLopez.Mediator.Caching`](../src/EricksonLopez.Mediator.Caching) | `net10.0` | Yes | Transparent query caching and invalidation pipeline behaviors with stampede protection (ADR-038). |
+| [`src/EricksonLopez.Validation`](../src/EricksonLopez.Validation) | `net10.0` | Yes | Vendor-neutral BCL-only validation contract abstractions (`IValidator<T>`, `ValidationResult`, `ValidationFailure`, `IValidationFailureFactory<T>`) (`ADR-048`). |
+| [`src/EricksonLopez.Mediator.FluentValidation`](../src/EricksonLopez.Mediator.FluentValidation) | `net10.0` | Yes | Zero-reflection, Native AOT FluentValidation and unified validation pipeline behavior and DI registration helpers. |
+| [`src/EricksonLopez.Mediator.OpenTelemetry`](../src/EricksonLopez.Mediator.OpenTelemetry) | `net10.0` | Yes | OpenTelemetry distributed tracing (`ActivitySource`) and runtime performance metrics (`Meter`) with zero reflection. |
+| [`src/EricksonLopez.Mediator.RateLimiting`](../src/EricksonLopez.Mediator.RateLimiting) | `net10.0` | Yes | Concurrency and rate limiting pipeline behavior using `System.Threading.RateLimiting`. |
+| [`src/EricksonLopez.Mediator.Result`](../src/EricksonLopez.Mediator.Result) | `net10.0` | Yes | Decoupled result factory layer (`IResultFactory<TResponse>`) bridging mediator pipelines with `EricksonLopez.Result`. |
+| [`src/EricksonLopez.Mediator.Testing`](../src/EricksonLopez.Mediator.Testing) | `net10.0` | Yes | Official in-memory `FakeMediator` and `DelegateNext` test doubles for unit testing without container setup. |
 
 ---
 
@@ -34,12 +34,12 @@ All 10 source projects are packable and produce independent NuGet packages:
 | [`tests/EricksonLopez.Mediator.FluentValidation.Tests`](../tests/EricksonLopez.Mediator.FluentValidation.Tests) | `net10.0` | Unit Tests | Tests for FluentValidation pipeline behavior and DI registration extensions. |
 | [`tests/EricksonLopez.Mediator.Generator.Tests`](../tests/EricksonLopez.Mediator.Generator.Tests) | `net10.0` | Compiler Tests | Roslyn code generator compilation tests verifying dispatch emission, DI registration, and diagnostics (`ELM001`–`ELM011`). |
 | [`tests/EricksonLopez.Mediator.IntegrationTests`](../tests/EricksonLopez.Mediator.IntegrationTests) | `net10.0` | Integration Tests | End-to-end ASP.NET Core Minimal API integration tests via `WebApplicationFactory`. |
+| [`tests/EricksonLopez.Validation.Tests`](../tests/EricksonLopez.Validation.Tests) | `net10.0` | Unit Tests | Vendor-neutral validation contract tests (`ValidationResult`, `ValidationFailure`, `IValidator`, `IValidationFailureFactory`). |
 | [`tests/EricksonLopez.Mediator.OpenTelemetry.Tests`](../tests/EricksonLopez.Mediator.OpenTelemetry.Tests) | `net10.0` | Unit Tests | ActivitySource distributed tracing and Meter metrics verification. |
-| [`tests/EricksonLopez.Mediator.Polly.Tests`](../tests/EricksonLopez.Mediator.Polly.Tests) | `net10.0` | Unit Tests | Polly v8 resilience pipeline behavior tests. |
 | [`tests/EricksonLopez.Mediator.RateLimiting.Tests`](../tests/EricksonLopez.Mediator.RateLimiting.Tests) | `net10.0` | Unit Tests | Concurrency and token bucket rate limiter tests. |
-| [`tests/EricksonLopez.Mediator.Result.Tests`](../tests/EricksonLopez.Mediator.Result.Tests) | `net8.0;net9.0;net10.0` | Multi-TFM Tests | Result pattern short-circuiting integration tests across all supported .NET versions. |
+| [`tests/EricksonLopez.Mediator.Result.Tests`](../tests/EricksonLopez.Mediator.Result.Tests) | `net10.0` | Unit Tests | Result pattern short-circuiting integration tests on .NET 10.0 LTS. |
 | [`tests/EricksonLopez.Mediator.Testing.Tests`](../tests/EricksonLopez.Mediator.Testing.Tests) | `net10.0` | Unit Tests | Tests for `FakeMediator` assertions, setups, and `DelegateNext` continuations. |
-| [`benchmarks/EricksonLopez.Mediator.Benchmarks`](../benchmarks/EricksonLopez.Mediator.Benchmarks) | `net8.0;net9.0;net10.0` | Benchmarks | BenchmarkDotNet throughput and memory allocation performance suite comparing against MediatR. |
+| [`benchmarks/EricksonLopez.Mediator.Benchmarks`](../benchmarks/EricksonLopez.Mediator.Benchmarks) | `net10.0` | Benchmarks | BenchmarkDotNet throughput and memory allocation performance suite comparing against MediatR. |
 | [`samples/EricksonLopez.Mediator.Samples`](../samples/EricksonLopez.Mediator.Samples) | `net10.0` | Sample App | 12-level progressive executable living showcase application demonstrating all mediator capabilities. |
 
 ---
@@ -50,16 +50,15 @@ Dependencies are pinned centrally in `Directory.Packages.props`:
 
 | Package | Pinned Version | Scope |
 |---|---|---|
-| `Microsoft.Extensions.DependencyInjection.Abstractions` | `10.0.11` | Core & Integrations |
-| `Microsoft.Extensions.DependencyInjection` | `10.0.11` | Core, Samples & Tests |
-| `Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions` | `10.0.11` | Core Health Checks |
-| `System.Threading.RateLimiting` | `10.0.11` | Rate Limiting Extension |
-| `OpenTelemetry.Api` | `1.18.0` | Observability Extension |
-| `Polly.Core` | `8.7.0` | Resilience Extension |
-| `FluentValidation` | `12.1.1` | Validation Extension |
-| `EricksonLopez.Result` | `2.0.0` | Result Extension |
-| `EricksonLopez.Result.FluentValidation` | `2.0.0` | Validation Extension |
-| `EricksonLopez.Caching` | `1.0.0` | Caching Extension |
+| `Microsoft.Extensions.DependencyInjection.Abstractions` | `10.0.16` | Core & Integrations |
+| `Microsoft.Extensions.DependencyInjection` | `10.0.16` | Core, Samples & Tests |
+| `Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions` | `10.0.16` | Core Health Checks |
+| `System.Threading.RateLimiting` | `10.0.12` | Rate Limiting Extension |
+| `OpenTelemetry.Api` | `1.15.0` | Observability Extension |
+| `FluentValidation` | `12.2.0` | Validation Extension |
+| `EricksonLopez.Result` | `4.0.0` | Result Extension |
+| `EricksonLopez.Result.FluentValidation` | `4.0.0` | Validation Extension |
+| `EricksonLopez.Caching` | `2.0.0` | Caching Extension |
 | `Microsoft.SourceLink.GitHub` | `10.0.400` | SourceLink Git Integration |
 | `Microsoft.CodeAnalysis.CSharp` | `5.9.0` | Roslyn Generator |
 | `Microsoft.CodeAnalysis.Analyzers` | `5.9.0` | Roslyn Generator |
@@ -81,8 +80,8 @@ Dependencies are pinned centrally in `Directory.Packages.props`:
 
 ## 4. Quality & Build Tooling
 
-- **.NET SDK**: `10.0.x` (enables C# 14 / latest language features and multi-targeting down to .NET 8.0).
-- **Static Analysis**: `TreatWarningsAsErrors=true`, `AnalysisLevel=latest-recommended`, `EnforceCodeStyleInBuild=true`.
+- **.NET SDK**: `10.0.100` (`latestFeature` via `global.json`, C# 14, pure `net10.0` LTS runtime floor).
+- **Static Analysis**: `TreatWarningsAsErrors=true`, `AnalysisLevel=10.0-recommended`, `EnforceCodeStyleInBuild=true`.
 - **Trimming & AOT**: `EnableTrimAnalyzer=true`, `IsAotCompatible=true` across all applicable runtime packages.
 - **Strong Name Signing**: Centralized RSA signing via `Directory.Build.props` using `EricksonLopez.snk`.
 - **Mutation Testing**: Stryker.NET 4.16.0 with 10 dedicated package profiles (Thresholds: High=100%, Low=98%, Break=95%, Concurrency=2).
@@ -94,7 +93,7 @@ Dependencies are pinned centrally in `Directory.Packages.props`:
 
 Official GitHub repository metadata configuration for `ericksonlopezf/dotnet-mediator`:
 
-- **Description**: `High-throughput, zero-allocation CQRS mediator ecosystem for modern .NET (8, 9, 10). Features Roslyn compile-time dispatch, 100% Native AOT compatibility, and zero-overhead pipeline extensions for caching, telemetry, and validation.`
+- **Description**: `High-throughput, zero-allocation CQRS mediator ecosystem for .NET 10 LTS. Features Roslyn compile-time dispatch, 100% Native AOT compatibility, and zero-overhead pipeline extensions for caching, telemetry, and validation.`
 - **Website**: `https://ericksonlopez.dev/mediator`
 - **Official Topics (20 / 20 Maximum)**:
   1. `dotnet`

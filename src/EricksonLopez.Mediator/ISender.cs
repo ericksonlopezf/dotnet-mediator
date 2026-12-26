@@ -70,3 +70,4 @@ public interface ISender
     /// <returns>An asynchronous stream yielding items of type <typeparamref name="TResponse"/>.</returns>
     IAsyncEnumerable<TResponse> CreateStream<TResponse>(IStreamRequest<TResponse> request, CancellationToken cancellationToken = default);
 }
+#pragma warning restore RS0026

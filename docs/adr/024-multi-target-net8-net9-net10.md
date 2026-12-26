@@ -1,12 +1,12 @@
 # ADR-024: Multi-Target net8.0, net9.0 and net10.0
 
 ## Status
-Accepted
+Superseded in v3.0.0 (Pure `net10.0` LTS baseline + `netstandard2.0` for `EricksonLopez.Mediator.Generator`)
 
 ## Date
-2026-09-04
+2026-09-04 (Superseded 2026-12-20)
 
-**Status**: Accepted
+**Status**: Superseded
 
 ### Context
 Should EricksonLopez.Mediator target net8.0, net9.0, and/or net10.0?

@@ -15,15 +15,21 @@ namespace EricksonLopez.Mediator.Caching;
 /// <typeparam name="TResponse">The response type.</typeparam>
 public sealed class CachingPipelineBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
 {
+    private static readonly TimeSpan? AttributeExpiration = ResolveAttributeExpiration();
     private readonly ICacheProvider? _cacheProvider;
+    private readonly ITenantCacheContext? _tenantContext;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CachingPipelineBehavior{TRequest, TResponse}"/> class.
     /// </summary>
     /// <param name="cacheProvider">The optional cache provider.</param>
-    public CachingPipelineBehavior(ICacheProvider? cacheProvider = null)
+    /// <param name="tenantContext">The optional tenant context for multi-tenant cache key isolation.</param>
+    public CachingPipelineBehavior(
+        ICacheProvider? cacheProvider = null,
+        ITenantCacheContext? tenantContext = null)
     {
         _cacheProvider = cacheProvider;
+        _tenantContext = tenantContext;
     }
 
     /// <inheritdoc/>
@@ -39,7 +45,23 @@ public sealed class CachingPipelineBehavior<TRequest, TResponse> : IPipelineBeha
 
         if (request is ICacheableRequest cacheable)
         {
-            var cached = await _cacheProvider.GetAsync<TResponse>(cacheable.CacheKey, cancellationToken).ConfigureAwait(false);
+            string effectiveKey;
+            if (_tenantContext is ITenantCompanyCacheContext companyContext)
+            {
+                effectiveKey = TenantCompanyCacheKeyFormatter.FormatQueryKey(
+                    companyContext.TenantId,
+                    companyContext.CompanyId,
+                    typeof(TRequest),
+                    cacheable.CacheKey);
+            }
+            else
+            {
+                effectiveKey = _tenantContext is not null
+                    ? TenantCacheKeyFormatter.FormatQueryKey(_tenantContext.TenantId, typeof(TRequest), cacheable.CacheKey)
+                    : cacheable.CacheKey;
+            }
+
+            var cached = await _cacheProvider.GetAsync<TResponse>(effectiveKey, cancellationToken).ConfigureAwait(false);
             if (cached.IsSuccess && cached.Value is not null && (cached.Value is not IResultOutcome cachedOutcome || !cachedOutcome.IsUninitialized))
             {
                 return cached.Value;
@@ -52,11 +74,12 @@ public sealed class CachingPipelineBehavior<TRequest, TResponse> : IPipelineBeha
                 return response;
             }
 
-            var options = cacheable.Expiration.HasValue
-                ? CacheEntryOptions.FromAbsolute(cacheable.Expiration.Value)
+            var effectiveTtl = cacheable.Expiration ?? AttributeExpiration;
+            var options = effectiveTtl.HasValue
+                ? CacheEntryOptions.FromAbsolute(effectiveTtl.Value)
                 : null;
 
-            await _cacheProvider.SetAsync(cacheable.CacheKey, response, options, cancellationToken).ConfigureAwait(false);
+            await _cacheProvider.SetAsync(effectiveKey, response, options, cancellationToken).ConfigureAwait(false);
             return response;
         }
 
@@ -66,12 +89,34 @@ public sealed class CachingPipelineBehavior<TRequest, TResponse> : IPipelineBeha
 
             if (response is not IResultOutcome outcome || outcome.IsSuccess)
             {
-                await _cacheProvider.RemoveByPrefixAsync(invalidator.CachePrefix, cancellationToken).ConfigureAwait(false);
+                string effectivePrefix;
+                if (_tenantContext is ITenantCompanyCacheContext invalidationCompanyContext)
+                {
+                    effectivePrefix = TenantCompanyCacheKeyFormatter.FormatPrefix(
+                        invalidationCompanyContext.TenantId,
+                        invalidationCompanyContext.CompanyId,
+                        invalidator.CachePrefix);
+                }
+                else
+                {
+                    effectivePrefix = _tenantContext is not null
+                        ? TenantCacheKeyFormatter.ScopeKey(_tenantContext.TenantId, invalidator.CachePrefix)
+                        : invalidator.CachePrefix;
+                }
+
+                await _cacheProvider.RemoveByPrefixAsync(effectivePrefix, cancellationToken).ConfigureAwait(false);
             }
 
             return response;
         }
 
         return await next.InvokeAsync().ConfigureAwait(false);
+    }
+
+    private static TimeSpan? ResolveAttributeExpiration()
+    {
+        return Attribute.GetCustomAttribute(typeof(TRequest), typeof(CacheableAttribute)) is CacheableAttribute attr && attr.DurationSeconds > 0
+            ? TimeSpan.FromSeconds(attr.DurationSeconds)
+            : null;
     }
 }

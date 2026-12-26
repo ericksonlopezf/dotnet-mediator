@@ -1,6 +1,6 @@
 # Level 00: Introduction to EricksonLopez.Mediator
 
-Welcome to the `EricksonLopez.Mediator` showcase. This library provides a high-performance, Native AOT-compatible implementation of the Mediator pattern for .NET applications.
+Progressive showcase for `EricksonLopez.Mediator`, a compile-time source-generated, Native AOT-compatible Mediator implementation for .NET 10.
 
 ## The Mediator Pattern
 

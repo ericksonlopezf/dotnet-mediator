@@ -27,7 +27,6 @@ using Microsoft.Extensions.Hosting;
 
 namespace EricksonLopez.Mediator.IntegrationTests.Fixtures;
 
-// ─── Contracts & Handlers ───────────────────────────────────────────────────
 
 public record GetWeatherQuery(string City) : IQuery<WeatherResponse>;
 public record WeatherResponse(string City, int Temperature);
@@ -91,7 +90,7 @@ public class ValidateOrderCommandValidator : AbstractValidator<ValidateOrderComm
     }
 }
 
-public class ValidateOrderResultFactory : IResultFactory<Result<Guid>>
+public class ValidateOrderResultFactory : EricksonLopez.Mediator.Result.IResultFactory<Result<Guid>>
 {
     public Result<Guid> CreateFailure(Error error) => Result<Guid>.Failure(error);
 }
@@ -143,7 +142,6 @@ public class CancellableCommandHandler : ICommandHandler<CancellableCommand, str
     }
 }
 
-// ─── Test Server Setup ────────────────────────────────────────────────────────
 
 public sealed class MediatorApplicationFactory : IDisposable
 {
@@ -156,7 +154,7 @@ public sealed class MediatorApplicationFactory : IDisposable
         builder.WebHost.UseTestServer();
         builder.Services.AddSingleton<NotificationAuditLog>();
         builder.Services.AddSingleton<IValidator<ValidateOrderCommand>, ValidateOrderCommandValidator>();
-        builder.Services.AddSingleton<IResultFactory<Result<Guid>>, ValidateOrderResultFactory>();
+        builder.Services.AddSingleton<EricksonLopez.Mediator.Result.IResultFactory<Result<Guid>>, ValidateOrderResultFactory>();
         builder.Services.AddEricksonLopezMediator();
         builder.Services.AddTransient<ValidationPipelineBehavior<ValidateOrderCommand, Result<Guid>>>();
         builder.Services.AddTransient<IPipelineBehavior<ValidateOrderCommand, Result<Guid>>, ValidationPipelineBehavior<ValidateOrderCommand, Result<Guid>>>();

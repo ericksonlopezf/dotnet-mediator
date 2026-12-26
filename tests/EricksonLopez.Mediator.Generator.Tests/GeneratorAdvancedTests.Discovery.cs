@@ -16,9 +16,6 @@ namespace EricksonLopez.Mediator.Generator.Tests;
 public partial class GeneratorAdvancedTests
 {
 
-    /// <summary>
-    /// Executes DiscoverHandlersAttribute_DiscoversHandlersInExternalAssembly.
-    /// </summary>
     [Fact]
     public void DiscoverHandlersAttribute_DiscoversHandlersInExternalAssembly()
     {

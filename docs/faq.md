@@ -8,7 +8,7 @@ Frequently asked questions about `EricksonLopez.Mediator`.
 
 ### Q: What is EricksonLopez.Mediator?
 
-**A:** `EricksonLopez.Mediator` is an ultra-high-performance, zero-allocation, 100% Native AOT-compatible CQRS mediator library for .NET 8, 9, and 10. It replaces runtime reflection with Roslyn Incremental Source Generators that generate all handler dispatch, pipeline wiring, and DI registration at compile time.
+**A:** `EricksonLopez.Mediator` is an ultra-high-performance, zero-allocation, 100% Native AOT-compatible CQRS mediator library for .NET 10 LTS. It replaces runtime reflection with Roslyn Incremental Source Generators that generate all handler dispatch, pipeline wiring, and DI registration at compile time.
 
 ---
 
@@ -48,7 +48,7 @@ For standard DI environments, call `services.AddEricksonLopezMediator()`.
 
 ### Q: Which .NET versions are supported?
 
-**A:** .NET 8.0, 9.0, and 10.0. Both JIT and Native AOT are fully supported.
+**A:** .NET 10.0 LTS (`net10.0`) for all runtime packages, and `.NET Standard 2.0` (`netstandard2.0`) exclusively for `EricksonLopez.Mediator.Generator`. Both JIT and Native AOT are fully supported.
 
 ---
 
@@ -160,7 +160,7 @@ For standard DI environments, call `services.AddEricksonLopezMediator()`.
 
 ### Q: Does it support OpenTelemetry?
 
-**A:** Yes. services.AddMediatorOpenTelemetry(options => { options.ActivitySourceName = "MyApp"; }).
+**A:** Yes. Call `services.AddMediatorOpenTelemetry(options => { options.ActivitySourceName = "MyApp"; })` and declare `[assembly: UseGlobalBehavior(typeof(OpenTelemetryBehavior<,>), order: 0)]` to weave the tracing and metrics behavior into the pipeline.
 
 ---
 
