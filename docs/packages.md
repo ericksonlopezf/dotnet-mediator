@@ -19,7 +19,7 @@ dotnet add package EricksonLopez.Mediator
 ---
 
 ## 2. `EricksonLopez.Mediator.Generator` (Source Generator)
-Roslyn Incremental Source Generator and Analyzer. Analyzes your project syntax trees at compile time to construct monomorphized switch dispatchers, generate `AddEricksonLopezMediator()` DI registration methods, and enforce architectural invariants via compiler diagnostics (`ELM001` through `ELM011`).
+Roslyn Incremental Source Generator and Analyzer. Analyzes your project syntax trees at compile time to construct monomorphized switch dispatchers, generate `AddEricksonLopezMediator()` DI registration methods, and enforce architectural invariants via compiler diagnostics (`ELM001` through `ELM014`, paired with the `ELM015` runtime guard on `StaticMediator.Freeze()`).
 
 - **TargetFramework**: `netstandard2.0` (Roslyn analyzer component)
 - **Dependencies**: `Microsoft.CodeAnalysis.CSharp` (PrivateAssets=all)
@@ -36,7 +36,7 @@ Provides strongly-typed endpoint route mapping extensions for ASP.NET Core Minim
 
 - **TargetFramework**: `net10.0`
 - **Dependencies**: `EricksonLopez.Mediator`, `Microsoft.AspNetCore.App` (FrameworkReference)
-- **AOT Readiness**: ⚠️ Requires additional AOT configuration. `MapCommand` and `MapQuery` use ASP.NET Core Minimal API route delegate binding, which is annotated with `[RequiresUnreferencedCode]`. Additional AOT source-generation configuration on request types may be required when publishing with `PublishAot=true`.
+- **AOT Readiness**: ❌ Incompatible (`IsAotCompatible=false`, `EnableTrimAnalyzer=false`). All three public Minimal API extension methods (`MapCommand`, `MapQuery`) carry both `[RequiresUnreferencedCode]` and `[RequiresDynamicCode]`. Use typed Minimal API delegate lambdas injecting `ISender` in `PublishAot=true` applications.
 
 ```bash
 dotnet add package EricksonLopez.Mediator.AspNetCore
@@ -59,8 +59,6 @@ dotnet add package EricksonLopez.Mediator.OpenTelemetry
 
 ## 5. `EricksonLopez.Validation` (Vendor-Neutral Validation Contracts)
 Vendor-neutral, BCL-only validation contract abstractions (`IValidator<in TRequest>`, `ValidationResult`, `ValidationFailure`, `IValidationFailureFactory<out TResponse>`) introduced under `ADR-048`. Enables Application layers and behaviors to validate commands/queries without taking a hard dependency on `FluentValidation` or reflection.
-
-> Note: `EricksonLopez.Mediator.Polly` was removed in `3.0.0` per `ADR-036`. Migrate to `EricksonLopez.Resilience.Mediator`.
 
 - **TargetFramework**: `net10.0`
 - **Dependencies**: None (BCL-only)
@@ -116,7 +114,7 @@ Zero-reflection FluentValidation and `EricksonLopez.Validation` contract integra
 
 - **TargetFramework**: `net10.0`
 - **Dependencies**: `EricksonLopez.Mediator`, `EricksonLopez.Mediator.Result`, `EricksonLopez.Result.FluentValidation`, `EricksonLopez.Validation`, `Microsoft.Extensions.DependencyInjection.Abstractions`
-- **AOT Readiness**: ✅ 100% Native AOT compatible for `ValidationPipelineBehavior<TRequest, TResponse>` and `IValidationFailureFactory<TResponse>` (0 runtime reflection). Assembly scanning (`AddMediatorFluentValidatorsFromAssembly`) is explicitly annotated with `[RequiresUnreferencedCode]`.
+- **AOT Readiness**: ⚠️ Partial (`EX-AOT-PARTIAL`): `ValidationPipelineBehavior<TRequest, TResponse>`, `IValidationFailureFactory<TResponse>`, and explicit `AddMediatorFluentValidationValidator` / `AddMediatorValidationValidator` registrations are 100% Native AOT compatible (0 runtime reflection). Assembly scanning (`AddMediatorFluentValidatorsFromAssembly`) is explicitly annotated with `[RequiresUnreferencedCode]`.
 
 ```bash
 dotnet add package EricksonLopez.Mediator.FluentValidation

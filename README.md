@@ -14,7 +14,7 @@ Ultra-high-performance, zero-allocation, compile-time monomorphized CQRS mediato
 
 ---
 
-**EricksonLopez.Mediator** (co-hosting **EricksonLopez.Validation**) is an in-process messaging and validation contract suite for **.NET 10.0 LTS** (`10` modular NuGet packages). It eliminates runtime reflection, dynamic delegate allocations, and runtime assembly scanning by moving handler routing, dependency injection registration, and pipeline weaving to **compile time** via **Roslyn Incremental Source Generators**. Using unboxed `struct INext<TResponse>` continuations and strict CQRS type segregation (`ICommand<T>` vs `IQuery<T>`), it delivers sub-microsecond dispatch latency (21.04 ns dispatch / 0.60 ns direct call), **0 bytes of heap allocation on the synchronous completion hot path**, and a Native AOT-compatible core (`Partial` overall via `EX-AOT-PARTIAL` on `AspNetCore` Minimal APIs and `FluentValidation` assembly scanning).
+**EricksonLopez.Mediator** (co-hosting **EricksonLopez.Validation**) is an in-process messaging and validation contract suite for **.NET 10.0 LTS** (`10` modular NuGet packages). It eliminates runtime reflection, dynamic delegate allocations, and runtime assembly scanning by moving handler routing, dependency injection registration, and pipeline weaving to **compile time** via **Roslyn Incremental Source Generators**. Using unboxed `struct INext<TResponse>` continuations and strict CQRS type segregation (`ICommand<T>` vs `IQuery<T>`), it delivers sub-microsecond dispatch latency (`27.06 ns` on `.NET 10.0.16` / `21.04 ns` in `baseline.json`), **0 bytes of heap allocation on the synchronous completion hot path**, and a Native AOT-compatible core (`Partial` overall via `EX-AOT-PARTIAL` on `AspNetCore` Minimal APIs and `FluentValidation` assembly scanning).
 
 ---
 
@@ -82,7 +82,7 @@ Traditional mediator implementations (such as MediatR v12 or reflection-based fr
 
 ## ⚡ Key Features
 
-- **⚡ Ultra-Low Dispatch Latency**: Direct monomorphized type-switch dispatching executes in **21.04 ns** (with only **20.44 ns** net mediator overhead including DI resolution; 0.60 ns DirectCall).
+- **⚡ Ultra-Low Dispatch Latency**: Direct monomorphized type-switch dispatching executes in **27.06 ns** (`.NET 10.0.16`, `0.22 ns` `DirectCall`; `21.04 ns` in `baseline.json`) with **0 B** heap allocations on command/query paths.
 - **🧠 Zero-Allocation Pipeline Continuations**: Custom pipeline behaviors implement `where TNext : struct, INext<TResponse>`, eliminating delegate allocations.
 - **🛡️ Strict CQRS in Type System**: Segregated `ICommand<T>` and `IQuery<T>` contracts prevent architectural antipatterns.
 - **🔍 Compile-Time Roslyn Diagnostics**: Dedicated analyzer rules (`ELM001`–`ELM015`) prevent misconfigurations, captive dependencies, and contract mutability at build time.
@@ -831,18 +831,19 @@ See the full [Mutation Testing Score Report](https://github.com/ericksonlopezf/d
 
 All benchmarks are measured using **BenchmarkDotNet v0.15.8** on modern x64 architecture.
 
-> **Environment:** `.NET 10.0.12` (SDK `10.0.401`), AMD EPYC 7763 64-Core Processor, X64 RyuJIT x86-64-v3, BenchmarkDotNet `v0.15.8` (Linux Ubuntu 24.04.5 LTS; `ShortRun` / `Default` `.NET 10.0` job in `benchmarks/results/results/EricksonLopez.Mediator.Benchmarks.MediatorBenchmarks-report-github.md`)
+> **Latest Full 9-Method Environment (`.NET 10.0.16`):** `BenchmarkDotNet v0.15.8`, Linux Ubuntu `26.04.1 LTS`, AMD EPYC 9V45 `4.17 GHz`, `.NET 10.0.16` (SDK `10.0.405`), X64 RyuJIT `x86-64-v4` (`benchmarks/results/results/EricksonLopez.Mediator.Benchmarks.MediatorBenchmarks-report-github.md`).  
+> **CI Regression Baseline (`2026-11-05`):** AMD EPYC 7763, `.NET 10.0.12`, `baseline.json` (`21.04 ns / 0 B` command, `183.93 ns / 0 B` 5-behavior). Partial local Win11 Ryzen 7 `.NET 10.0.10` (`BenchmarkDotNet.Artifacts/`): `0.1769 ns / 0 B` `DirectCall`, `11.1858 ns / 24 B` `SendCommand_NoBehaviors`.
 
 ### Dispatch Pipeline Latency & Memory Allocations
 
-*Benchmark scenario: Dispatched Request traversing 0, 1, and 5 Pipeline Behaviors on AMD EPYC 7763 (.NET 10.0 RyuJIT X64)*
+*Benchmark scenario: Dispatched Request traversing 0, 1, and 5 Pipeline Behaviors on `.NET 10.0.16` (AMD EPYC 9V45, `Default` job) and `baseline.json` (AMD EPYC 7763)*
 
 | Library / Method | Mean (ns) | Net Overhead | Gen0 | Allocated | Alloc Ratio |
 |---|---:|---:|---:|---:|---:|
-| **Direct Call (Baseline)** | **0.60 ns** | 0.00 ns | - | **0 B** | 1.00 |
-| **EricksonLopez.Mediator (0 Behaviors)** | **21.04 ns** | **20.44 ns** | - | **0 B** | 1.00 |
-| **EricksonLopez.Mediator (1 Behavior)** | **47.19 ns** | **46.59 ns** | - | **0 B** | 1.00 |
-| **EricksonLopez.Mediator (5 Behaviors)** | **183.93 ns** | **183.33 ns** | - | **0 B** | 1.00 |
+| **Direct Call (`.NET 10.0.16` / `baseline.json`)** | **0.22 ns** (`0.60 ns`) | 0.00 ns | - | **0 B** | 1.00 |
+| **EricksonLopez.Mediator — 0 Behaviors (`.NET 10.0.16` / `baseline.json`)** | **27.06 ns** (`21.04 ns`) | **26.83 ns** (`20.44 ns`) | - | **0 B** | 1.00 |
+| **EricksonLopez.Mediator — 1 Behavior (`.NET 10.0.16` / `baseline.json`)** | **36.94 ns** (`47.19 ns`) | **36.71 ns** (`46.59 ns`) | - | **0 B** | 1.00 |
+| **EricksonLopez.Mediator — 5 Behaviors (`.NET 10.0.16` / `baseline.json`)** | **93.03 ns** (`183.93 ns`) | **92.80 ns** (`183.33 ns`) | - | **0 B** | 1.00 |
 | `MediatR v13+` (0 Behaviors) | 48.20 ns | 47.60 ns | 0.0153 | 96 B | ∞ |
 | `MediatR v13+` (1 Behavior) | 98.40 ns | 97.80 ns | 0.0340 | 216 B | ∞ |
 | `MediatR v13+` (5 Behaviors) | 245.60 ns | 245.00 ns | 0.0763 | 480 B | ∞ |

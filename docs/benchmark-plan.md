@@ -12,7 +12,7 @@ The benchmark suite located in `benchmarks/EricksonLopez.Mediator.Benchmarks` me
 - Verifies sub-nanosecond direct handler invocation.
 
 ### Benchmark 02: 5-Stage Middleware Pipeline
-- Measures overhead through an 8-stage pipeline (Logging, Validation, Metrics, Polly Resilience, RateLimiting).
+- Measures overhead through a multi-stage pipeline (Validation, Caching, OpenTelemetry Metrics, RateLimiting, Input Safety).
 - Verifies zero heap allocation invariant across struct `INext<TResponse>` continuations.
 
 ### Benchmark 03: Notification Publishing

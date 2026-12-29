@@ -22,7 +22,7 @@ The `EricksonLopez.Mediator.slnx` solution organizes mediator infrastructure int
 | `src/EricksonLopez.Mediator.RateLimiting` | **Middleware** | In-process rate limiting pipeline behavior (`System.Threading.RateLimiting`). | `net10.0` |
 | `src/EricksonLopez.Mediator.Result` | **Integrations** | Bridges `EricksonLopez.Result` functional pattern with automated failure responses (`IResultFactory<TResponse>`). | `net10.0` |
 | `src/EricksonLopez.Mediator.Testing` | **Testing Tools** | In-memory `FakeMediator`, continuation test doubles (`DelegateNext`), and assertion utilities. | `net10.0` |
-| `samples/EricksonLopez.Mediator.Samples` | **Showcase** | Executable living reference implementation validating all 12 showcase feature levels (Levels 0–11). | `net10.0` |
+| `samples/EricksonLopez.Mediator.Samples` | **Showcase** | Executable living reference implementation validating all 14 showcase feature levels (Levels 0–13). | `net10.0` |
 | `benchmarks/EricksonLopez.Mediator.Benchmarks` | **Performance** | BenchmarkDotNet micro-benchmarks comparing latency and allocations against MediatR 12.x. | `net10.0` |
 
 ---
@@ -82,7 +82,7 @@ All pipeline middleware methods use generic struct constraints `where TNext : st
 
 ## 3. Progressive Showcase Level Matrix
 
-The Showcase project (`samples/EricksonLopez.Mediator.Samples`) organizes the executable demonstration into 12 progressive pedagogical levels:
+The Showcase project (`samples/EricksonLopez.Mediator.Samples`) organizes the executable demonstration into 14 progressive pedagogical levels:
 
 | Level | Source File | Topics & Dimensions Covered | Demonstrated APIs |
 |:---:|---|---|---|
@@ -96,5 +96,7 @@ The Showcase project (`samples/EricksonLopez.Mediator.Samples`) organizes the ex
 | **7** | `Levels/Level7_Scalability.cs` | High-concurrency benchmark validation, throughput evaluation, and zero-allocation verification. | `DelegateNext<T>`, massive sequential iterations (5,000 ops), `struct INext<T>` zero-allocation verification. |
 | **8** | `Levels/Level8_Customization.cs` | Custom DI service lifetimes and compile-time multi-assembly scanning. | `[ServiceLifetime(HandlerLifetime.Singleton/Transient/Scoped)]`, `[assembly: DiscoverHandlers(typeof(Marker))]`. |
 | **9** | `Levels/Level9_Extensions.cs` | Ecosystem extensions: OpenTelemetry, Minimal APIs (POST & PUT), transparent Caching, Validation & FluentValidation, and Health Checks. | `AddMediatorOpenTelemetry()`, `OpenTelemetryBehavior`, `MediatorOpenTelemetryOptions`, `MapCommand(POST/PUT)`, `MapQuery(GET)`, `AddMediatorCaching()`, `CachingPipelineBehavior`, `ICacheableRequest`, `[Cacheable]`, `IInvalidateCacheRequest`, `AddMediatorFluentValidation()`, `ValidationPipelineBehavior`, `IValidationFailureFactory`, `MediatorHealthCheck`. |
-| **10** | `Levels/Level10_EnterpriseArchitecture.cs` | Enterprise architectural patterns: Outbox pattern and serverless execution without a DI container. | `StaticMediator` (`Reset`, `RegisterCommandHandler`, `RegisterQueryHandler`, `RegisterNotificationHandler`, `SendCommand`, `SendQuery`, `Send(ICommand)`, `Send(IQuery)`, `Publish`). |
+| **10** | `Levels/Level10_EnterpriseArchitecture.cs` | Enterprise architectural patterns: Outbox pattern and serverless execution without a DI container. | `StaticMediator` (`Reset`, `RegisterCommandHandler`, `RegisterQueryHandler`, `RegisterNotificationHandler`, `SendCommand`, `SendQuery`, `Publish`, `Freeze`, `IsFrozen`). |
 | **11** | `Levels/Level11_Testing.cs` | Comprehensive AOT unit testing using FakeMediator, isolated continuation doubles, and notification behaviors. | `FakeMediator` (`Setup...`, `ShouldHaveReceived`, `ReceivedRequestsOf`, `Reset`), `DelegateNext<T>` (both constructors), `DelegateNext` (both constructors), `INotificationBehavior<T>`, `FakeAssertionException`. |
+| **12** | `Levels/Level12_ValidationAndGenerator.cs` | Vendor-neutral validation contracts, input safety scanning, pipeline parity, and Native AOT JSON serialization. | `EricksonLopez.Validation` (`IValidator<T>`, `ValidationResult`, `ValidationFailure`, `IValidationFailureFactory<T>`), `InputSafetyPipelineBehavior`, `InputSafetyScanner`, `MediatorPipelineParityVerifier`, `ShowcaseJsonContext`. |
+| **13** | `Levels/Level13_DiagnosticsAndCoverageGate.cs` | Roslyn diagnostics, OpenTelemetry SLOs, multi-company cache key isolation, recursion guard, and coverage gate. | `ELM001`–`ELM015`, `MediatorOpenTelemetryOptions`, `MediatorSloOptions`, `ITenantCompanyCacheContext`, `TenantCompanyCacheKeyFormatter`, `MaxRecursionDepthBehavior`, `MediatorRecursionException`. |

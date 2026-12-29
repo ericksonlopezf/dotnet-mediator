@@ -21,6 +21,10 @@ Compile-time verification is performed by `EricksonLopez.Mediator.Generator`. Vi
 | **`ELM009`** | `Error` | Blocks build if a stream request (`IStreamRequest<T>`) lacks an implementing stream handler. |
 | **`ELM010`** | `Error` | Blocks build if duplicate stream handlers exist for the same request type. |
 | **`ELM011`** | `Error` | Blocks build if a stream handler `Handle` method does not return `IAsyncEnumerable<TResponse>`. |
+| **`ELM012`** | `Warning` | Flags `IDisposable`/`IAsyncDisposable`, `DbContext`, or `[ServiceLifetime(HandlerLifetime.Scoped)]` handlers registered in `StaticMediator` (captive dependency risk). |
+| **`ELM013`** | `Warning` | Flags mutable properties, fields, or arrays on CQRS message contracts (`ICommand`, `IQuery`, `INotification`, `IStreamRequest`). |
+| **`ELM014`** | `Warning` | Flags open-generic `IPipelineBehavior<,>` DI registrations missing `[assembly: UseGlobalBehavior]` when compile-time global weaving is active. |
+| **`ELM015`** | `Runtime` | Guard thrown by `StaticMediator` (`InvalidOperationException`) if handler registration methods are invoked after `StaticMediator.Freeze()`. |
 
 ---
 
@@ -36,8 +40,8 @@ The repository uses `Microsoft.CodeAnalysis.PublicApiAnalyzers` to prevent accid
 ## 3. Native AOT & Trimming Gates
 
 Every push and pull request runs `tests/EricksonLopez.Mediator.AotSmokeTest/EricksonLopez.Mediator.AotSmokeTest.csproj` with `PublishAot=true`:
-- Zero `IL2026`, `IL2072`, `IL2091`, or `IL3050` trimming warnings allowed across all runtime packages (`TreatWarningsAsErrors=true`).
-- Verifies that all commands, queries, pipelines, and notification handlers execute natively on bare metal without JIT compilation.
+- Zero `IL2026`, `IL2072`, `IL2091`, or `IL3050` trimming warnings allowed across all AOT-compatible runtime packages (`TreatWarningsAsErrors=true`).
+- Verifies that `EricksonLopez.Mediator`, `EricksonLopez.Mediator.Result`, `EricksonLopez.Validation`, `EricksonLopez.Mediator.FluentValidation` (explicit registrations), and `EricksonLopez.Mediator.Generator` execute natively without JIT compilation (`EricksonLopez.Mediator.AspNetCore` is explicitly marked `IsAotCompatible=false` / `Incompatible`, and assembly scanning in `FluentValidation` is `EX-AOT-PARTIAL`).
 
 ---
 

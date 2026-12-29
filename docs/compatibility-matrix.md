@@ -21,7 +21,7 @@ This document outlines the compatibility between `EricksonLopez.Mediator` packag
 |---|:---:|:---:|:---:|
 | `EricksonLopez.Mediator` | ✅ | — | ✅ 100% |
 | `EricksonLopez.Mediator.Generator` | — | ✅ | N/A (Roslyn Analyzer) |
-| `EricksonLopez.Mediator.AspNetCore` | ✅ | — | ⚠️ Partial — `[RequiresUnreferencedCode]` on all public methods |
+| `EricksonLopez.Mediator.AspNetCore` | ✅ | — | ❌ Incompatible (`IsAotCompatible=false`, `EnableTrimAnalyzer=false`; `[RequiresUnreferencedCode]` + `[RequiresDynamicCode]` on all public methods) |
 | `EricksonLopez.Mediator.Caching` | ✅ | — | ✅ 100% (ADR-038) |
 | `EricksonLopez.Validation` | ✅ | — | ✅ 100% (ADR-048) |
 | `EricksonLopez.Mediator.FluentValidation` | ✅ | — | ⚠️ Partial (`EX-AOT-PARTIAL`: Behavior & Factories 100%; assembly scanner marked `[RequiresUnreferencedCode]`) |

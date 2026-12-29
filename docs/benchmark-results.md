@@ -1,24 +1,54 @@
-# Official Benchmark Results & Comparative Analysis
+# Benchmark Results — EricksonLopez.Mediator
 
-## 1. Environment & Hardware
-- **Processor:** AMD EPYC 7763 2.45GHz (x64, Linux Ubuntu 24.04.5 LTS)
-- **Runtime:** `.NET 10.0.12` (SDK `10.0.401`), X64 RyuJIT x86-64-v3
-- **Harness:** BenchmarkDotNet v0.15.8 (see `benchmarks/results/results/EricksonLopez.Mediator.Benchmarks.MediatorBenchmarks-report-github.md`; `183.93 ns` 5-behavior latency reflects `ShortRun`, `Default` `.NET 10.0` job measures `172.99 ns`)
+This document details the performance and allocation characteristics of `EricksonLopez.Mediator` measured with **BenchmarkDotNet v0.15.8** on `.NET 10` (RyuJIT X64), reconciling all three benchmark artifacts in the repository.
 
 ---
 
-## 2. Benchmark Summary Table
+## 1. Latest `.NET 10.0.16` Full 9-Method Suite (`benchmarks/results/results/`)
 
-| Benchmark | Framework | Mean Latency | Net Overhead | Total Allocated | Alloc Ratio |
-|---|---|---:|---:|---:|---:|
-| **Direct Command Dispatch** | **EricksonLopez.Mediator** | **21.04 ns** | **20.44 ns** (14.4 ns DI) | **0 B** | 1.00 |
-| Direct Command Dispatch | MediatR 12.4.1 | 48.20 ns | 47.60 ns | 96 B | ∞ |
-| **5-Stage Pipeline Dispatch** | **EricksonLopez.Mediator** | **183.93 ns** | **183.33 ns** | **0 B** | 1.00 |
-| 5-Stage Pipeline Dispatch | MediatR 12.4.1 | 245.60 ns | 245.00 ns | 480 B | ∞ |
-| **Notification (5 Handlers)** | **EricksonLopez.Mediator** | **199.87 ns** | **199.27 ns** | **120 B** (DI Transient) | 0.19 |
-| Notification (5 Handlers) | MediatR 12.4.1 | 215.30 ns | 214.70 ns | 640 B | 1.00 |
+- **Artifact**: `benchmarks/results/results/EricksonLopez.Mediator.Benchmarks.MediatorBenchmarks-report-github.md`
+- **Environment**: `BenchmarkDotNet v0.15.8`, Linux Ubuntu `26.04.1 LTS`, AMD EPYC 9V45 `4.17 GHz` (2 physical / 4 logical cores), `.NET SDK 10.0.405`, `.NET 10.0.16` (`X64 RyuJIT x86-64-v4`, `Default` `.NET 10.0` job).
+
+| Method | Mean (`.NET 10.0`) | Mean (`ShortRun`) | Gen0 | Allocated | Invariant Note |
+|---|---:|---:|---:|---:|---|
+| **`DirectCall`** | `0.2245 ns` | `0.2226 ns` | - | **0 B** | Direct method baseline |
+| **`SendCommand_NoBehaviors`** | `27.0555 ns` | `30.2587 ns` | - | **0 B** | Zero-allocation monomorphized switch |
+| **`SendQuery_NoBehaviors`** | `20.5342 ns` | `20.6698 ns` | - | **0 B** | Zero-allocation monomorphized switch |
+| **`SendCommand_OneBehavior`** | `36.9377 ns` | `36.9169 ns` | - | **0 B** | Unboxed `struct INext<TResponse>` |
+| **`SendCommand_FiveBehaviors`** | `93.0277 ns` | `99.2372 ns` | - | **0 B** | 5-behavior struct chain (`0 B` heap) |
+| **`PublishNotification_OneHandler`** | `27.9600 ns` | `26.2149 ns` | 0.0014 | `24 B` | DI Transient handler instance |
+| **`PublishNotification_FiveHandlers`** | `54.7148 ns` | `55.7758 ns` | 0.0072 | `120 B` | 5 DI Transient handler instances |
+| **`PublishNotification_Parallel`** | `1,488.5866 ns` | `1,556.6280 ns` | 0.0973 | `1,634 B` | Isolated child `AsyncServiceScope` per handler (`BC-008`) |
+| **`NestedSend`** | `89.7628 ns` | `91.9226 ns` | 0.0014 | `24 B` | Nested DI dispatch |
 
 ---
 
-## 3. Conclusions
-`EricksonLopez.Mediator` is **2.3x faster** on direct command dispatch and eliminates 100% of pipeline heap allocations for commands and queries (strictly 0 B), while reducing notification memory overhead significantly.
+## 2. CI Regression Baseline (`benchmarks/results/baseline.json`, `2026-11-05`)
+
+- **Environment**: AMD EPYC 7763 64-Core, `.NET 10.0.12` (SDK `10.0.401`), `baseline.json` CI regression ceilings (`+5.0%` tolerance):
+  - `DirectCall`: `0.60 ns / 0 B` | `SendCommand_NoBehaviors`: `21.04 ns / 0 B` | `SendQuery_NoBehaviors`: `15.81 ns / 0 B` | `SendCommand_OneBehavior`: `47.19 ns / 0 B` | `SendCommand_FiveBehaviors`: `183.93 ns / 0 B` | `PublishNotification_OneHandler`: `41.37 ns / 24 B` | `PublishNotification_FiveHandlers`: `199.87 ns / 120 B` | `PublishNotification_Parallel`: `183.95 ns / 192 B` | `NestedSend`: `71.73 ns / 24 B`.
+
+---
+
+## 3. Partial Local Run (`BenchmarkDotNet.Artifacts/`, `.NET 10.0.10`)
+
+- **Artifact**: `BenchmarkDotNet.Artifacts/results/EricksonLopez.Mediator.Benchmarks.MediatorBenchmarks-report-github.md` (Windows 11, AMD Ryzen 7 9800X3D `4.70 GHz`, `.NET SDK 10.0.302` / `.NET 10.0.10`, 2-method filtered run):
+  - `DirectCall`: `0.1769 ns / 0 B` | `SendCommand_NoBehaviors`: `11.1858 ns / 24 B` (`Gen0 0.0005` — local filtered harness artifact; both `.NET 10.0.16` and `baseline.json` verify `0 B` for `SendCommand_NoBehaviors`).
+
+---
+
+## 4. Key Performance Drivers
+
+1. **Compile-Time Switch Dispatch**: The source generator generates a strongly-typed C# pattern match (`switch (command)`). This eliminates all reflection, dynamic delegates, and dynamic method invokers.
+2. **Zero-Allocation Struct Continuations**: Pipeline behaviors receive unboxed `struct` continuations implementing `INext<TResponse>`. Invocations are fully inlined by the JIT/AOT compiler without allocating delegate objects or closure contexts on the heap.
+3. **`ValueTask<TResponse>` Throughout**: Synchronous completions and cached results do not allocate `Task` instances.
+
+---
+
+## 5. Reproducing Benchmarks
+
+To run the benchmark suite locally:
+
+```bash
+dotnet run -c Release --project benchmarks/EricksonLopez.Mediator.Benchmarks/EricksonLopez.Mediator.Benchmarks.csproj
+```
