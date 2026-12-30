@@ -46,9 +46,10 @@ services.AddMediatorDefaultResiliencePipeline(builder =>
 
 // After (v3.0.0)
 using System;
-using EricksonLopez.Resilience;
 using EricksonLopez.Resilience.DependencyInjection;
-using EricksonLopez.Resilience.Mediator;
+using EricksonLopez.Resilience.Extensions;
+using EricksonLopez.Resilience.Mediator.Extensions;
+using EricksonLopez.Resilience.Options;
 using Microsoft.Extensions.DependencyInjection;
 
 services.AddEricksonLopezResilience(options =>
@@ -56,11 +57,11 @@ services.AddEricksonLopezResilience(options =>
     options.AddPolicy("default", builder =>
     {
         builder
-            .AddTimeout(TimeSpan.FromSeconds(30))
+            .AddTimeout(new TimeoutStrategyOptions { Timeout = TimeSpan.FromSeconds(30) })
             .AddResultRetry(opt => { opt.MaxRetryAttempts = 3; });
     });
 });
-services.AddResilienceMediatorBehavior();
+services.AddResiliencePipelineBehavior();
 ```
 
 ---

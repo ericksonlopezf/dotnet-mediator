@@ -44,7 +44,7 @@ In v1.x, all public types in `EricksonLopez.Mediator.Polly` were deprecated dire
 Affected types:
 - `PollyResilienceBehavior<TRequest, TResponse>` — replaced by `ResiliencePipelineBehavior<TRequest, TResponse>` in `EricksonLopez.Resilience.Mediator`
 - `UseResiliencePipelineAttribute` — replaced by `[IResilientRequest]` marker interface or policy registration in `EricksonLopez.Resilience`
-- `MediatorPollyExtensions.AddMediatorPolly` — replaced by `services.AddEricksonLopezResilience(...)` + `services.AddResilienceMediatorBehavior()`
+- `MediatorPollyExtensions.AddMediatorPolly` — replaced by `services.AddEricksonLopezResilience(...)` + `services.AddResiliencePipelineBehavior()`
 - `MediatorPollyExtensions.AddMediatorDefaultResiliencePipeline` — replaced by named policy registration in `EricksonLopez.Resilience.DependencyInjection`
 
 ## Canonical Authority
@@ -90,11 +90,11 @@ services.AddEricksonLopezResilience(options =>
     options.AddPolicy("default", builder =>
     {
         builder
-            .AddTimeout(TimeSpan.FromSeconds(30))
+            .AddTimeout(new TimeoutStrategyOptions { Timeout = TimeSpan.FromSeconds(30) })
             .AddResultRetry(opt => { opt.MaxRetryAttempts = 3; });
     });
 });
-services.AddResilienceMediatorBehavior();
+services.AddResiliencePipelineBehavior();
 ```
 
 ## References
